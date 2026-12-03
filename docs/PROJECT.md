@@ -17,7 +17,7 @@ The web client of Spend Track, a personal financial organization system, built o
 - React Router in data mode (`createBrowserRouter`).
 - i18next and react-i18next with `pt-BR` (default) and `en`, matching the API.
 - Vitest, Testing Library, and jsdom for tests.
-- Node.js 24 and npm, ESLint, Prettier, and GitHub Actions CI.
+- Node.js 24 and npm, ESLint, Prettier, and GitHub Actions CI and deployment.
 
 ## Current scope
 
