@@ -83,7 +83,7 @@ renews certificates and redirects HTTP to HTTPS automatically; persist its certi
 
 ```caddyfile
 app.example.com {
-    root * /srv/app/current
+    root * /srv/spend-track/web/current
     encode zstd gzip
 
     @health path /api/health /api/health/*
@@ -165,6 +165,105 @@ Coordinate the client revision with the API release and its migrations. To roll 
 point `current` at the previous complete release; it keeps the public variables it was built with.
 API rollback and database restore follow the API guide. The client holds no server data to back
 up; keep release artifacts and server configuration.
+
+[Continuous deployment](#continuous-deployment) automates these steps on a host reached over SSH.
+
+## Continuous deployment
+
+The [Deploy workflow](../.github/workflows/deploy.yml) builds each successful `main` revision and
+publishes it with the release layout above through
+[`scripts/deploy/remote-release.sh`](../scripts/deploy/remote-release.sh). It runs:
+
+- **After CI:** when the `CI` workflow succeeds for a push to `main`, it builds and deploys that
+  commit. If `main` has already moved to a newer commit, the run is skipped; the newer commit's CI
+  run deploys it, so CI runs that finish out of order never publish an older revision.
+- **Manually:** **Actions > Deploy > Run workflow** on `main`. With the `release` input empty, it
+  builds and deploys the current `main` commit if CI succeeded for it. With `release` set, it only
+  switches `current`; see [Rollback](#rollback).
+
+The workflow does nothing until the **repository** variable `DEPLOY_ENABLED` is `true`, so it is
+skipped until deployment is configured. Set it as a repository variable rather than an environment
+variable: GitHub evaluates the condition before the job enters the environment. Deployments run one
+at a time and an in-progress deployment is never cancelled; GitHub keeps only the newest pending
+run.
+
+### GitHub configuration
+
+Create a GitHub environment named `production`, restrict its deployment branches to `main`, and set:
+
+| Name                             | Kind                            | Purpose                                                                      |
+| -------------------------------- | ------------------------------- | ---------------------------------------------------------------------------- |
+| `DEPLOY_ENABLED`                 | Repository variable             | `true` enables the workflow                                                  |
+| `DEPLOY_HOST`                    | Environment variable            | SSH host name or address; the workflow connects on port 22                   |
+| `DEPLOY_USER`                    | Environment variable            | SSH user that owns `DEPLOY_PATH`                                             |
+| `DEPLOY_PATH`                    | Environment variable            | Absolute release directory on the host, such as `/srv/spend-track/web`       |
+| `DEPLOY_KEEP_RELEASES`           | Environment variable, optional  | Releases to keep; defaults to 5                                              |
+| `VITE_API_URL`                   | Environment variable            | Public API origin described in [Build a release](#build-a-release)           |
+| `VITE_APP_NAME`, `VITE_APP_MARK` | Environment variables, optional | Public build values; default to `Spend Track` and `ST`                       |
+| `DEPLOY_SSH_KEY`                 | Environment secret              | Private key of a key pair dedicated to deployment                            |
+| `DEPLOY_KNOWN_HOSTS`             | Environment secret              | `known_hosts` lines for `DEPLOY_HOST`, checked with strict host key checking |
+
+`DEPLOY_PATH` may contain only letters, digits, `.`, `_`, `-`, and `/`. The `VITE_*` values are
+variables, never secrets, because they are embedded in the public bundle. For example:
+
+```sh
+ssh-keygen -t ed25519 -N '' -C deploy -f deploy_key
+gh secret set DEPLOY_SSH_KEY --env production < deploy_key
+gh secret set DEPLOY_KNOWN_HOSTS --env production < known_hosts
+gh variable set DEPLOY_HOST --env production --body app.example.com
+gh variable set DEPLOY_ENABLED --body true
+```
+
+Add `deploy_key.pub` to the deploy user's `~/.ssh/authorized_keys`, then delete the local key files.
+Build `known_hosts` from a connection you trust and compare its fingerprint with
+`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` on the host. The workflow never scans host keys,
+so a changed or unknown host key fails the deployment.
+
+### Host layout
+
+The host needs Linux with `bash`, GNU coreutils and `find`, `tar`, and `gzip`. Create `DEPLOY_PATH`
+owned by the deploy user, which needs write access to it and no `sudo`. The web server needs only
+read access:
+
+```text
+$DEPLOY_PATH/
+├── current -> releases/<sha>   web root
+├── releases/<sha>/             complete releases: directories 755, files 644
+├── releases/<sha>.tmp/         staging directory during a deployment
+└── incoming/<sha>.tar.gz       uploaded build, removed after extraction
+```
+
+Serve `$DEPLOY_PATH/current` with the [routing and caching rules](#routing-and-caching-rules) above;
+the [Caddy example](#example-caddy) matches `DEPLOY_PATH=/srv/spend-track/web`. `current` is a
+relative link, so a web server in a container mounts the whole `DEPLOY_PATH` read-only and serves
+`current` inside it; mounting `current` alone would pin the release that was current at startup.
+
+### What a deployment does
+
+The workflow checks out the commit, installs dependencies with `npm ci` on the Node.js version from
+`.nvmrc`, runs `npm run build` with the environment's public variables, archives `dist/`, uploads
+it, and runs the release script over SSH. The script:
+
+1. extracts the build into `releases/<sha>.tmp`, after removing staging directories left by an
+   interrupted deployment;
+2. copies the files in the current release's `assets/` that the new build lacks, without
+   overwriting any, so open tabs and lazy-loaded routes keep working;
+3. sets directories to 755 and files to 644, renames the directory to `releases/<sha>`, and switches
+   `current` atomically with a temporary link and `mv -T`;
+4. keeps the newest `DEPLOY_KEEP_RELEASES` releases by modification time, never deleting the one
+   `current` points to.
+
+Redeploying a commit that already has a release, for example running the workflow again after
+changing a public variable, replaces that release; `current` points to a complete copy throughout.
+Carried assets accumulate, because each release also keeps the files it carried from its predecessor.
+
+### Rollback
+
+Run the workflow manually on `main` with `release` set to the full 40-character commit SHA of a
+release that still exists in `$DEPLOY_PATH/releases`, such as the commit of an earlier successful
+Deploy run. It skips the build and only switches `current`, and fails if that release is missing. A
+release removed by retention cannot be restored this way; revert the change on `main` instead. The
+next successful push to `main` deploys normally again. Client rollbacks do not roll back the API.
 
 ## References
 

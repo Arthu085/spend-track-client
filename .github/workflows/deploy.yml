@@ -1,0 +1,175 @@
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Full commit SHA of an existing release to switch to (rollback). Leave empty to build and deploy the main commit.
+        required: false
+        type: string
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  resolve:
+    name: Resolve release
+    if: >-
+      vars.DEPLOY_ENABLED == 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      mode: ${{ steps.release.outputs.mode }}
+      sha: ${{ steps.release.outputs.sha }}
+    steps:
+      - name: Resolve release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          INPUT_RELEASE: ${{ inputs.release }}
+        run: |
+          sha_pattern='^[0-9a-f]{40}$'
+
+          if [[ $EVENT_NAME == workflow_run ]]; then
+            head="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
+            if [[ $RUN_SHA != "$head" ]]; then
+              echo "::notice::Skipping $RUN_SHA because main has moved to $head; the CI run for $head deploys it."
+              echo "mode=skip" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            mode=build
+            sha=$RUN_SHA
+          elif [[ $GITHUB_REF != refs/heads/main ]]; then
+            echo "::error::Run manual deployments from main."
+            exit 1
+          elif [[ -n $INPUT_RELEASE ]]; then
+            mode=switch
+            sha=$INPUT_RELEASE
+          else
+            mode=build
+            sha=$GITHUB_SHA
+            runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$sha&event=push&status=success&per_page=1" --jq .total_count)"
+            if ((runs == 0)); then
+              echo "::error::Commit $sha has no successful CI run on main."
+              exit 1
+            fi
+          fi
+
+          if ! [[ $sha =~ $sha_pattern ]]; then
+            echo "::error::The release must be a full 40-character lowercase commit SHA."
+            exit 1
+          fi
+
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    name: Deploy to production
+    needs: resolve
+    if: needs.resolve.outputs.mode != 'skip'
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      MODE: ${{ needs.resolve.outputs.mode }}
+      RELEASE_SHA: ${{ needs.resolve.outputs.sha }}
+      DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+      DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+      KEEP_RELEASES: ${{ vars.DEPLOY_KEEP_RELEASES || '5' }}
+    steps:
+      - name: Configure SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          for name in DEPLOY_HOST DEPLOY_USER DEPLOY_PATH DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS; do
+            if [[ -z ${!name} ]]; then
+              echo "::error::$name is not set for the production environment; see docs/deployment.md#continuous-deployment."
+              exit 1
+            fi
+          done
+          if ! [[ $DEPLOY_PATH =~ ^/[A-Za-z0-9._/-]+$ ]]; then
+            echo "::error::DEPLOY_PATH must be an absolute path of letters, digits, '.', '_', '-', and '/'."
+            exit 1
+          fi
+          if ! [[ $KEEP_RELEASES =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::DEPLOY_KEEP_RELEASES must be a positive integer."
+            exit 1
+          fi
+
+          ssh_dir="$RUNNER_TEMP/ssh"
+          install -d -m 700 "$ssh_dir"
+          install -m 600 /dev/null "$ssh_dir/deploy_key"
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$ssh_dir/deploy_key"
+          install -m 600 /dev/null "$ssh_dir/known_hosts"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          cat > "$ssh_dir/config" <<EOF
+          Host production
+            HostName $DEPLOY_HOST
+            User $DEPLOY_USER
+            IdentityFile $ssh_dir/deploy_key
+            IdentitiesOnly yes
+            BatchMode yes
+            StrictHostKeyChecking yes
+            UserKnownHostsFile $ssh_dir/known_hosts
+            ServerAliveInterval 30
+          EOF
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.MODE == 'build' && env.RELEASE_SHA || github.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        if: env.MODE == 'build'
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        if: env.MODE == 'build'
+        run: npm ci
+
+      - name: Build
+        if: env.MODE == 'build'
+        run: npm run build
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
+          VITE_APP_NAME: ${{ vars.VITE_APP_NAME || 'Spend Track' }}
+          VITE_APP_MARK: ${{ vars.VITE_APP_MARK || 'ST' }}
+
+      - name: Upload and publish release
+        if: env.MODE == 'build'
+        run: |
+          archive="$RUNNER_TEMP/release.tar.gz"
+          remote_archive="$DEPLOY_PATH/incoming/$RELEASE_SHA.tar.gz"
+          tar -czf "$archive" -C dist .
+          ssh -F "$RUNNER_TEMP/ssh/config" production "mkdir -p '$DEPLOY_PATH/incoming' && cat > '$remote_archive'" < "$archive"
+          ssh -F "$RUNNER_TEMP/ssh/config" production \
+            "DEPLOY_PATH='$DEPLOY_PATH' KEEP_RELEASES='$KEEP_RELEASES' bash -s -- deploy '$RELEASE_SHA' '$remote_archive'" \
+            < scripts/deploy/remote-release.sh
+
+      - name: Switch to release
+        if: env.MODE == 'switch'
+        run: |
+          ssh -F "$RUNNER_TEMP/ssh/config" production \
+            "DEPLOY_PATH='$DEPLOY_PATH' bash -s -- switch '$RELEASE_SHA'" \
+            < scripts/deploy/remote-release.sh
