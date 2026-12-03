@@ -101,8 +101,8 @@ only from `localhost` or HTTPS. The icons are generated from
 ## Production deployment
 
 [`docs/deployment.md`](docs/deployment.md) covers release builds, same-origin HTTPS hosting, SPA
-fallback and cache rules, PWA checks, updates, and rollback. Serve the built `dist/` with a static
-web server; `npm run preview` is a local validation tool.
+fallback and cache rules, PWA checks, updates, rollback, and continuous deployment. Serve the built
+`dist/` with a static web server; `npm run preview` is a local validation tool.
 
 ## Editor
 
@@ -118,7 +118,10 @@ npm run format:check && npm run lint:check && npm run typecheck && npm test && n
 
 GitHub Actions runs this gate on pull requests targeting `main` and pushes to `main`, after a clean
 `npm ci` using the Node version from `.nvmrc`. A separate job runs the
-[API integration tests](#api-integration-tests).
+[API integration tests](#api-integration-tests). When CI passes on `main`, the Deploy workflow
+publishes the build to the production host over SSH once the `DEPLOY_ENABLED` repository variable is
+`true`; [continuous deployment](docs/deployment.md#continuous-deployment) describes its setup and
+rollback.
 
 ## API integration tests
 
