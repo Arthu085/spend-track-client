@@ -116,7 +116,13 @@ app.example.com {
 ```
 
 `handle` keeps the `/api` prefix; `handle_path` would strip it. If Caddy runs in a container, mount
-the release read-only and use the API's address on the private network instead of `127.0.0.1`.
+the release read-only as [Host layout](#host-layout) describes, join the API's Docker network, and
+proxy to the API container by name instead of `127.0.0.1`, for example:
+
+```caddyfile
+reverse_proxy api:3000
+```
+
 Validate the configuration with `caddy validate` before reloading the service.
 
 ## Release checks
@@ -237,6 +243,25 @@ Serve `$DEPLOY_PATH/current` with the [routing and caching rules](#routing-and-c
 the [Caddy example](#example-caddy) matches `DEPLOY_PATH=/srv/spend-track/web`. `current` is a
 relative link, so a web server in a container mounts the whole `DEPLOY_PATH` read-only and serves
 `current` inside it; mounting `current` alone would pin the release that was current at startup.
+
+The API's
+[continuous deployment](https://github.com/Arthu085/spend-track-api/blob/main/docs/deployment.md#continuous-deployment)
+starts the API container with no published host port, on a private Docker network (by default the
+network `spend-track` and the container `api`), so `127.0.0.1:3000` does not reach it. Run the web
+server in a container on that network and proxy `/api` to `api:3000`. For Caddy, with the
+[example](#example-caddy) configuration and that `reverse_proxy` line in `/srv/caddy/Caddyfile`:
+
+```sh
+docker run -d --name web --restart unless-stopped \
+  --network spend-track -p 80:80 -p 443:443 \
+  -v "$DEPLOY_PATH":/srv/spend-track/web:ro \
+  -v /srv/caddy/Caddyfile:/etc/caddy/Caddyfile:ro \
+  -v caddy-data:/data \
+  caddy:2
+```
+
+Mounting `DEPLOY_PATH` at `/srv/spend-track/web` keeps the example's `root` unchanged, and the
+`caddy-data` volume persists certificates.
 
 ### What a deployment does
 
