@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1056" height="256" viewBox="0 0 1056 256" fill="#000000" fill-rule="evenodd" role="img" aria-labelledby="logo-title logo-description">
+  <title id="logo-title">Spend Track</title>
+  <desc id="logo-description">A coin ring enclosing an ST monogram whose shared stem forms a currency sign, paired with a custom angular Spend Track wordmark.</desc>
+  <g><path fill-rule="evenodd" d="M128 18a110 110 0 1 0 0 220a110 110 0 1 0 0-220Zm0 18a92 92 0 1 1 0 184a92 92 0 1 1 0-184Z"/>
+  <path d="M94 62H178V80H104L96 88V101L104 109H162L178 125V158L162 174H78V156H152L160 148V135L152 127H94L78 111V78Z"/>
+  <path d="M119 62h18v130h-18Z"/></g>
+  <g transform="translate(284 88)">
+    <path transform="translate(0)" d="M16 0h28l16 16v6H46v-1l-7-7H21l-7 7v5l7 7h23l16 16v15L44 80H16L0 64v-6h14v1l7 7h18l7-7v-5l-7-7H16L0 31V16Z"/>
+    <path transform="translate(74)" d="M0 0h40l18 18v22L40 58H14v22H0Zm14 14v30h20l10-10V24L34 14Z"/>
+    <path transform="translate(146)" d="M0 0h54v14H14v18h34v14H14v20h40v14H0Z"/>
+    <path transform="translate(214)" d="M0 0h14l32 52V0h14v80H46L14 28v52H0Z"/>
+    <path transform="translate(288)" d="M0 0h44l16 16v48L44 80H0Zm14 14v52h26l6-6V20l-6-6Z"/>
+    <path transform="translate(380)" d="M0 0h58v14H36v66H22V14H0Z"/>
+    <path transform="translate(452)" d="M0 0h40l18 18v22L44 54l18 26H45L28 56H14v24H0Zm14 14v28h20l10-10V24L34 14Z"/>
+    <path transform="translate(528)" d="M16 0h28l16 16v64H46V50H14v30H0V16Zm5 14-7 7v15h32V21l-7-7Z"/>
+    <path transform="translate(602)" d="M16 0h28l16 16v10H46v-5l-7-7H21l-7 7v38l7 7h18l7-7v-5h14v10L44 80H16L0 64V16Z"/>
+    <path transform="translate(676)" d="M0 0h14v32h8L42 0h17L34 40l26 40H43L22 48h-8v32H0Z"/>
+  </g>
+</svg>

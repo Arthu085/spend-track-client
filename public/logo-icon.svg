@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" fill="#000000" fill-rule="evenodd" role="img" aria-labelledby="logo-title logo-description">
+  <title id="logo-title">Spend Track</title>
+  <desc id="logo-description">A coin ring enclosing an ST monogram whose shared stem forms a currency sign.</desc>
+  <path fill-rule="evenodd" d="M128 18a110 110 0 1 0 0 220a110 110 0 1 0 0-220Zm0 18a92 92 0 1 1 0 184a92 92 0 1 1 0-184Z"/>
+  <path d="M94 62H178V80H104L96 88V101L104 109H162L178 125V158L162 174H78V156H152L160 148V135L152 127H94L78 111V78Z"/>
+  <path d="M119 62h18v130h-18Z"/>
+</svg>
