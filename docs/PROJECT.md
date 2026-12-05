@@ -160,7 +160,8 @@ The `auth` module mirrors the API's cookie session; the browser never sees a tok
   login lands on the home page. Both show a full-page loader while the session loads; the guest guard resolves before
   mounting the authentication card, so the card does not resize around that loader.
 - **Pages:** login, forgot-password, and reset-password (`/reset-password?token=...`, the API's
-  default `MAIL_RESET_PASSWORD_PATH`) render inside `AuthLayout`. Reset-password works with or
+  default `MAIL_RESET_PASSWORD_PATH`) render inside `AuthLayout`, which shows the application
+  version below the card. Reset-password works with or
   without a session. There is no self-registration. A failed submit on any of these pages, and on
   the email confirmation pages below, opens the error dialog; a rejected reset link's dialog links
   to forgot-password.
@@ -202,7 +203,7 @@ allowed. Role management is described under
 [Roles](#roles).
 
 `MainLayout` (`src/core/layout/main.layout.tsx`, with header parts in `header/` and sidebar parts in `sidebar/`) wraps every signed-in page: a side menu whose title links home
-and whose bottom holds the theme toggle (see [Theme](#theme)) and a sign-out button, and a header with a sidebar toggle, the language switcher, and a user menu (opened from the user's
+and whose bottom holds the theme toggle (see [Theme](#theme)), a sign-out button, and the application version (see [Application version](#application-version)), and a header with a sidebar toggle, the language switcher, and a user menu (opened from the user's
 name) that links to the account page and signs out. `MainLayout` only composes `MainSidebar` (side menu or drawer, rendering
 `SidebarNavigation`, `SidebarSectionsToggle`, `SidebarThemeToggle`, and `SidebarLogoutButton`) and `MainHeader` (sidebar toggle, language switcher,
 and `UserMenu`), and holds the sidebar state both share. The toggle collapses the side menu into an
@@ -844,6 +845,14 @@ transparent SVG assets in `public/logo.svg` and `public/logo-icon.svg` have dark
 follows `useThemeMode()` and uses `VITE_APP_NAME` as the accessible image name. The artwork is fixed
 to Spend Track; the environment name does not change the SVG wordmark. `VITE_APP_MARK` supplies the
 installed PWA's short name.
+
+### Application version
+
+`appVersion` (`src/core/config/app-version.ts`) is the `version` field of `package.json`, which Vite
+injects at build time as `__APP_VERSION__` (declared in `src/core/config/build-constants.d.ts`).
+`AppVersion` (`src/core/layout/app-version.tsx`) shows it to every visitor below the
+`AuthLayout` card and to every signed-in user at the bottom of the expanded `MainLayout` sidebar and
+the navigation drawer; the collapsed rail hides it. Bump `package.json` to change the shown version.
 
 ### Progressive web app
 

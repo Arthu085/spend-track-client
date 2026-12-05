@@ -2,6 +2,7 @@ import react from '@vitejs/plugin-react';
 import { loadEnv } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { configDefaults, defineConfig } from 'vitest/config';
+import packageJson from './package.json' with { type: 'json' };
 import { parseEnv } from './src/core/config/env.schema.ts';
 
 const SHELL_BACKGROUND = '#ffffff';
@@ -16,6 +17,9 @@ export default defineConfig(({ command, mode }) => {
   const { VITE_APP_NAME, VITE_APP_MARK } = source;
 
   return {
+    define: {
+      __APP_VERSION__: JSON.stringify(packageJson.version),
+    },
     plugins: [
       react(),
       mode !== 'test' &&

@@ -6,6 +6,7 @@ import {
   within,
 } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { appVersion } from '@/core/config/app-version';
 import { env } from '@/core/config/env.config';
 import { httpClient } from '@/core/http/http-client';
 import i18n from '@/core/i18n/i18n.config';
@@ -173,6 +174,22 @@ describe('MainLayout', () => {
         name: i18n.t('layout.expandAllSections'),
       }),
     ).not.toBeInTheDocument();
+  });
+
+  it('shows the application version at the bottom of the expanded sidebar', async () => {
+    stubHttpRoutes(httpClient, signedInRoutes);
+
+    renderRoute(AppRoutes.HOME);
+
+    const version = i18n.t('layout.version', { version: appVersion });
+    const toggle = await sidebarToggle();
+    expect(
+      within(screen.getByRole('complementary')).getByText(version),
+    ).toBeInTheDocument();
+
+    fireEvent.click(toggle);
+
+    expect(screen.queryByText(version)).not.toBeInTheDocument();
   });
 
   it('shows the full page name when hovering an expanded sidebar link', async () => {

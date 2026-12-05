@@ -2,6 +2,7 @@ import { Flex, Menu, type MenuProps, theme } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router';
 import { BrandLogo } from '@/core/branding/brand-logo';
+import { AppVersion } from '@/core/layout/app-version';
 import { AppRoutes } from '@/core/router/app-routes';
 import { useAbilities } from '@/modules/authorization/infra/abilities.queries';
 import { navigationSections, visibleNavigationSections } from './navigation';
@@ -108,6 +109,11 @@ export const SidebarNavigation = ({
       >
         <SidebarThemeToggle collapsed={collapsed} />
         <SidebarLogoutButton collapsed={collapsed} />
+        {collapsed ? null : (
+          <Flex justify="center">
+            <AppVersion />
+          </Flex>
+        )}
       </Flex>
     </Flex>
   );
