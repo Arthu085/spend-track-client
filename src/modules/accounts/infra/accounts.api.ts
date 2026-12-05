@@ -7,10 +7,17 @@ import {
 } from '@/core/http/api-envelope';
 import { httpClient } from '@/core/http/http-client';
 import type { RecordStatus } from '@/shared/domain/record-status.schema';
+import type { ListSortParams } from '@/shared/list/use-list-sorting';
 import type { AccountPayload } from '../domain/account-form.schemas';
-import { type Account, accountSchema } from '../domain/account.schema';
+import {
+  type Account,
+  accountSchema,
+  accountSortBySchema,
+} from '../domain/account.schema';
 
-export interface AccountListParams {
+export interface AccountListParams extends ListSortParams<
+  z.infer<typeof accountSortBySchema>
+> {
   page?: number;
   limit?: number;
   status?: RecordStatus;
