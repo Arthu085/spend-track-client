@@ -2,6 +2,10 @@
   color-scheme: light dark;
 }
 
+html {
+  touch-action: manipulation;
+}
+
 body {
   margin: 0;
 }
