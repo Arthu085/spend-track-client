@@ -7,11 +7,15 @@ import { RecordStatusSelect } from '@/shared/forms/record-status-select';
 import { useModalTarget } from '@/shared/forms/use-modal-target';
 import { ListFiltersForm } from '@/shared/list/list-filters-form';
 import { useListParams } from '@/shared/list/use-list-params';
+import { useListSorting } from '@/shared/list/use-list-sorting';
 import {
   creditCardFiltersShape,
   defaultCreditCardFilters,
 } from '../../domain/credit-card-form.schemas';
-import type { CreditCard } from '../../domain/credit-card.schema';
+import {
+  type CreditCard,
+  creditCardSortBySchema,
+} from '../../domain/credit-card.schema';
 import { useCreditCards } from '../../infra/credit-cards.queries';
 import { CreditCardFormModal } from '../components/credit-card-form.modal';
 import { CreditCardsTable } from '../components/credit-cards-table';
@@ -22,8 +26,14 @@ export const CreditCardsPage = () => {
     creditCardFiltersShape,
     defaultCreditCardFilters,
   );
+  const listSorting = useListSorting(creditCardSortBySchema);
   const { page, limit, filters } = listParams;
-  const cardsQuery = useCreditCards({ page, limit, ...filters });
+  const cardsQuery = useCreditCards({
+    page,
+    limit,
+    ...filters,
+    ...listSorting.sorting,
+  });
   const editor = useModalTarget<CreditCard>();
 
   return (
@@ -53,6 +63,7 @@ export const CreditCardsPage = () => {
       <CreditCardsTable
         query={cardsQuery}
         listParams={listParams}
+        listSorting={listSorting}
         onEdit={editor.show}
       />
       <CreditCardFormModal

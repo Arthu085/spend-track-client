@@ -23,10 +23,15 @@ import { useArchiveWithPendingOperations } from '@/shared/components/use-archive
 import { useFeedbackModal } from '@/shared/feedback/use-feedback-modal';
 import { PaginatedTable } from '@/shared/list/paginated-table';
 import type { ListParams } from '@/shared/list/use-list-params';
+import type { ListSorting } from '@/shared/list/use-list-sorting';
+import type { z } from 'zod';
 import { MoneyText } from '@/shared/money/money-text';
 import { isPositiveMoney } from '@/shared/money/money';
 import type { creditCardFiltersShape } from '../../domain/credit-card-form.schemas';
-import type { CreditCard } from '../../domain/credit-card.schema';
+import type {
+  CreditCard,
+  creditCardSortBySchema,
+} from '../../domain/credit-card.schema';
 import { fetchCreditCardPendingOperations } from '../../infra/credit-cards.api';
 import {
   useDeleteCreditCard,
@@ -36,12 +41,14 @@ import {
 interface CreditCardsTableProps {
   query: UseQueryResult<PaginatedResponse<CreditCard>>;
   listParams: ListParams<typeof creditCardFiltersShape>;
+  listSorting: ListSorting<z.infer<typeof creditCardSortBySchema>>;
   onEdit: (card: CreditCard) => void;
 }
 
 export const CreditCardsTable = ({
   query,
   listParams,
+  listSorting,
   onEdit,
 }: CreditCardsTableProps) => {
   const { t } = useTranslation();
@@ -71,6 +78,7 @@ export const CreditCardsTable = ({
     {
       title: t('creditCards.fields.name'),
       dataIndex: 'name',
+      ...listSorting.columnSorting('name'),
       render: (_, { name, isDefault }) => (
         <Space size="small" wrap>
           {name}
@@ -87,6 +95,7 @@ export const CreditCardsTable = ({
     {
       title: t('creditCards.fields.creditLimit'),
       dataIndex: 'creditLimit',
+      ...listSorting.columnSorting('creditLimit'),
       align: 'right',
       render: (_, { creditLimit }) => <MoneyText amount={creditLimit} />,
     },
@@ -115,6 +124,7 @@ export const CreditCardsTable = ({
     {
       title: t('creditCards.fields.status'),
       dataIndex: 'status',
+      ...listSorting.columnSorting('status'),
       render: (_, { uuid, name, status, statusLabel }) => (
         <Space>
           <Switch
@@ -194,6 +204,11 @@ export const CreditCardsTable = ({
         listParams={listParams}
         rowKey="uuid"
         columns={columns}
+        onChange={(_pagination, _filters, sorter, extra) => {
+          if (extra.action === 'sort' && !Array.isArray(sorter)) {
+            listSorting.setSorting(sorter.columnKey, sorter.order);
+          }
+        }}
         locale={{ emptyText: t('creditCards.empty') }}
       />
       <PendingOperationsModal

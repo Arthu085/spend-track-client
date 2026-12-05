@@ -16,8 +16,12 @@ import {
 import { useMonthParam } from '@/shared/date/use-month-param';
 import { useModalTarget } from '@/shared/forms/use-modal-target';
 import { useListParams } from '@/shared/list/use-list-params';
+import { useListSorting } from '@/shared/list/use-list-sorting';
 import { creditCardPurchaseFiltersShape } from '../../domain/credit-card-form.schemas';
-import type { CreditCardPurchase } from '../../domain/credit-card.schema';
+import {
+  type CreditCardPurchase,
+  creditCardPurchaseSortBySchema,
+} from '../../domain/credit-card.schema';
 import { useCreditCardPurchases } from '../../infra/credit-cards.queries';
 import { CreditCardPurchaseFormModal } from '../components/credit-card-purchase-form.modal';
 import { CreditCardPurchasesFilters } from '../components/credit-card-purchases-filters';
@@ -37,12 +41,14 @@ const PurchasesOfMonth = ({
 }: PurchasesOfMonthProps) => {
   const { t } = useTranslation();
   const listParams = useListParams(creditCardPurchaseFiltersShape);
+  const listSorting = useListSorting(creditCardPurchaseSortBySchema);
   const { page, limit, filters } = listParams;
   const purchasesQuery = useCreditCardPurchases({
     page,
     limit,
     ...monthDateRange(month),
     ...filters,
+    ...listSorting.sorting,
   });
   const editor = useModalTarget<CreditCardPurchase>();
   const refunding = useModalTarget<CreditCardPurchase>();
@@ -77,6 +83,7 @@ const PurchasesOfMonth = ({
       <CreditCardPurchasesTable
         query={purchasesQuery}
         listParams={listParams}
+        listSorting={listSorting}
         onEdit={editor.show}
         onRefund={refunding.show}
       />

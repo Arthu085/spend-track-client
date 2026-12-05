@@ -12,6 +12,11 @@ import {
   buildCreditCardInvoiceDetail,
 } from '@/test/credit-card-fixture';
 import { findDialog } from '@/test/find-dialog';
+import {
+  columnHeader,
+  expectHeaderSortCycle,
+  expectSortableHeaders,
+} from '@/test/list-sorting';
 import { requestBody } from '@/test/http-stub';
 import {
   envelope,
@@ -89,6 +94,25 @@ describe('CreditCardsPage', () => {
       limit: 20,
       status: 'ACTIVE',
     });
+  });
+
+  it('sorts cards on the server while keeping the other parameters', async () => {
+    const { router, sent } = renderWithRoutes(
+      `${AppRoutes.CREDIT_CARDS}?page=2&status=INACTIVE&extra=keep`,
+      { 'GET /credit-cards': listPage([visa]) },
+    );
+    await findRow(visa.uuid);
+
+    await expectHeaderSortCycle(
+      columnHeader(i18n.t('creditCards.fields.creditLimit')),
+      () => sent('GET /credit-cards').at(-1)?.params,
+      'creditLimit',
+    );
+    expect(router.state.location.search).toBe('?status=INACTIVE&extra=keep');
+    expectSortableHeaders([
+      i18n.t('creditCards.fields.name'),
+      i18n.t('creditCards.fields.status'),
+    ]);
   });
 
   describe('archiving', () => {
