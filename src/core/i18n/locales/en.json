@@ -898,7 +898,9 @@
   },
   "layout": {
     "navigation": "Navigation menu",
-    "toggleSidebar": "Expand or collapse the sidebar"
+    "toggleSidebar": "Expand or collapse the sidebar",
+    "expandAllSections": "Expand all sections",
+    "collapseAllSections": "Collapse all sections"
   },
   "navigation": {
     "home": "Home",
