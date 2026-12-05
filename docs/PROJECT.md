@@ -885,6 +885,11 @@ the navigation drawer; the collapsed rail hides it. Bump `package.json` to chang
   layout, the authentication layout, and the route error page. The shell loads offline, but every
   page needs the API, so an offline start shows the route error page under the banner. There is no
   offline data or queued mutations.
+- **Touch zoom:** `src/index.css` sets `touch-action: manipulation` on `html`, so double-tapping
+  does not zoom, and forces form fields (`input`, `textarea`, `select`) to 16px on coarse-pointer
+  devices, so iOS does not zoom in when a field is focused (it does below 16px, and Ant Design uses
+  14px). Pinch-to-zoom stays available; the viewport does not set `maximum-scale` or
+  `user-scalable`.
 
 Tests never load the service worker: Vitest aliases `virtual:pwa-register/react` to
 `src/test/pwa-register.ts`, which reports no waiting update.

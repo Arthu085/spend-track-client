@@ -2,8 +2,20 @@
   color-scheme: light dark;
 }
 
+html {
+  touch-action: manipulation;
+}
+
 body {
   margin: 0;
+}
+
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
 }
 
 .ant-input-password .ant-input-password-icon {
