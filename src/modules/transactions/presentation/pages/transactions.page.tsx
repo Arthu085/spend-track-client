@@ -14,8 +14,12 @@ import {
 import { useMonthParam } from '@/shared/date/use-month-param';
 import { useModalTarget } from '@/shared/forms/use-modal-target';
 import { useListParams } from '@/shared/list/use-list-params';
+import { useListSorting } from '@/shared/list/use-list-sorting';
 import { transactionFiltersShape } from '../../domain/transaction-form.schemas';
-import type { Transaction } from '../../domain/transaction.schema';
+import {
+  type Transaction,
+  transactionSortBySchema,
+} from '../../domain/transaction.schema';
 import { useTransactions } from '../../infra/transactions.queries';
 import { CompleteTransactionModal } from '../components/complete-transaction.modal';
 import { TransactionFormModal } from '../components/transaction-form.modal';
@@ -35,12 +39,14 @@ const TransactionsOfMonth = ({
 }: TransactionsOfMonthProps) => {
   const { t } = useTranslation();
   const listParams = useListParams(transactionFiltersShape);
+  const listSorting = useListSorting(transactionSortBySchema);
   const { page, limit, filters } = listParams;
   const transactionsQuery = useTransactions({
     page,
     limit,
     ...monthDateRange(month),
     ...filters,
+    ...listSorting.sorting,
   });
   const editor = useModalTarget<Transaction>();
   const completing = useModalTarget<Transaction>();
@@ -70,6 +76,7 @@ const TransactionsOfMonth = ({
       <TransactionsTable
         query={transactionsQuery}
         listParams={listParams}
+        listSorting={listSorting}
         onEdit={editor.show}
         onComplete={completing.show}
       />

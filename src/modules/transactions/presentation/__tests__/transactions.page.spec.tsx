@@ -10,6 +10,11 @@ import type { TransactionCategory } from '@/modules/transaction-categories/domai
 import type { UserDetail } from '@/modules/users/domain/user.schema';
 import { findDialog } from '@/test/find-dialog';
 import {
+  columnHeader,
+  expectHeaderSortCycle,
+  expectSortableHeaders,
+} from '@/test/list-sorting';
+import {
   csrfResponse,
   requestBody,
   requestKey,
@@ -232,6 +237,38 @@ describe('TransactionsPage', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it('sorts transactions on the server within the selected month', async () => {
+    const { router, sent } = renderTransactions(
+      {},
+      `${OCTOBER_2026}&page=2&type=EXPENSE`,
+    );
+    await findRow(rent.uuid);
+
+    await expectHeaderSortCycle(
+      columnHeader(i18n.t('transactions.fields.account')),
+      () => sent('GET /transactions').at(-1)?.params,
+      'account',
+    );
+    expect(sent('GET /transactions').at(-1)?.params).toEqual({
+      page: 1,
+      limit: 20,
+      from: '2026-10-01',
+      to: '2026-10-31',
+      type: 'EXPENSE',
+    });
+    expect(router.state.location.search).toBe(
+      '?year=2026&month=10&type=EXPENSE',
+    );
+    expectSortableHeaders([
+      i18n.t('transactions.fields.date'),
+      i18n.t('transactions.fields.description'),
+      i18n.t('transactions.fields.type'),
+      i18n.t('transactions.fields.category'),
+      i18n.t('transactions.fields.state'),
+      i18n.t('transactions.fields.amount'),
+    ]);
   });
 
   it("lists the month's transactions and moves between months", async () => {

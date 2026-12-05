@@ -8,6 +8,7 @@ import {
 } from '@/core/http/api-envelope';
 import { getApiErrorMessage } from '@/core/http/api-error';
 import { httpClient } from '@/core/http/http-client';
+import type { ListSortParams } from '@/shared/list/use-list-sorting';
 import type {
   CreateTransactionPayload,
   TransactionFilters,
@@ -25,9 +26,13 @@ import {
 import {
   type Transaction,
   transactionSchema,
+  transactionSortBySchema,
 } from '../domain/transaction.schema';
 
-export interface TransactionListParams extends TransactionFilters {
+export interface TransactionListParams
+  extends
+    TransactionFilters,
+    ListSortParams<z.infer<typeof transactionSortBySchema>> {
   page?: number;
   limit?: number;
   from?: string;

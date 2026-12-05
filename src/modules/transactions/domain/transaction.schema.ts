@@ -30,6 +30,16 @@ export const transactionRecurrenceRefSchema = z.object({
   occurrenceDate: z.iso.date(),
 });
 
+export const transactionSortBySchema = z.enum([
+  'date',
+  'description',
+  'type',
+  'category',
+  'account',
+  'state',
+  'amount',
+]);
+
 export const transactionSchema = z.object({
   uuid: z.string(),
   type: transactionTypeSchema,
