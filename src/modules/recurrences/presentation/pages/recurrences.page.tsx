@@ -5,7 +5,10 @@ import { useTranslation } from 'react-i18next';
 import { useModalTarget } from '@/shared/forms/use-modal-target';
 import { useListParams } from '@/shared/list/use-list-params';
 import { useListSorting } from '@/shared/list/use-list-sorting';
-import { recurrenceFiltersShape } from '../../domain/recurrence-form.schemas';
+import {
+  defaultRecurrenceFilters,
+  recurrenceFiltersShape,
+} from '../../domain/recurrence-form.schemas';
 import {
   type Recurrence,
   recurrenceSortBySchema,
@@ -20,7 +23,10 @@ import { RecurrencesTable } from '../components/recurrences-table';
 
 export const RecurrencesPage = () => {
   const { t } = useTranslation();
-  const listParams = useListParams(recurrenceFiltersShape);
+  const listParams = useListParams(
+    recurrenceFiltersShape,
+    defaultRecurrenceFilters,
+  );
   const { page, limit, filters } = listParams;
   const listSorting = useListSorting(recurrenceSortBySchema);
   const recurrencesQuery = useRecurrences({

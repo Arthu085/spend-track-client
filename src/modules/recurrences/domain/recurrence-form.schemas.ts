@@ -115,6 +115,12 @@ export const recurrenceFiltersShape = {
   description: z.string().max(RECURRENCE_DESCRIPTION_MAX_LENGTH),
 };
 
+export const defaultRecurrenceFilters: ListFilters<
+  typeof recurrenceFiltersShape
+> = {
+  state: 'ACTIVE',
+};
+
 export type RecurrenceTarget = z.infer<typeof recurrenceTargetSchema>;
 export type RecurrenceUpdateScope = z.infer<typeof recurrenceUpdateScopeSchema>;
 export type RecurrenceEndMode = z.infer<typeof recurrenceEndModeSchema>;

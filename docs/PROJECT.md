@@ -204,7 +204,7 @@ allowed. Role management is described under
 `MainLayout` (`src/core/layout/main.layout.tsx`, with header parts in `header/` and sidebar parts in `sidebar/`) wraps every signed-in page: a side menu whose title links home
 and whose bottom holds the theme toggle (see [Theme](#theme)) and a sign-out button, and a header with a sidebar toggle, the language switcher, and a user menu (opened from the user's
 name) that links to the account page and signs out. `MainLayout` only composes `MainSidebar` (side menu or drawer, rendering
-`SidebarNavigation`, `SidebarThemeToggle`, and `SidebarLogoutButton`) and `MainHeader` (sidebar toggle, language switcher,
+`SidebarNavigation`, `SidebarSectionsToggle`, `SidebarThemeToggle`, and `SidebarLogoutButton`) and `MainHeader` (sidebar toggle, language switcher,
 and `UserMenu`), and holds the sidebar state both share. The toggle collapses the side menu into an
 icon-only rail (the full logo becomes the wallet symbol) and expands it again. Hovering an entry shows its
 full name: a tooltip in the rail and the link `title` in the expanded menu, where long names are cut. The side menu starts expanded,
@@ -222,7 +222,8 @@ investments and financial settings pages. Administration lists the ability-filte
 user has it, and while abilities load, only entries without one are shown; a section with no visible
 entry is hidden. In the expanded menu each section is a collapsible submenu: clicking its title
 shows or hides its entries, several sections can be open at once, and the section holding the
-current page opens whenever that page changes. The collapsed rail shows every entry's icon and
+current page opens whenever that page changes. A button beside the logo expands every section
+at once, or collapses them all when every section is already open. The collapsed rail shows every entry's icon and
 separates sections with dividers. In the collapsed rail the bottom buttons show only their icons, with tooltips. The menu scrolls
 vertically between the fixed title and bottom buttons when
 its entries do not fit.
@@ -550,11 +551,11 @@ generate up to 12 months ahead. Occurrences are never paid or received on their 
 confirmed when it happens, and completed or canceled occurrences are history that no recurrence
 operation changes.
 
-- **List:** `/recurrences` is a `PaginatedTable` filtered by state (active, paused, ended), type,
-  and description, all kept in the URL, with the type, frequency and start and end dates, next
-  occurrence, target (account or card), category, state, and amount, negative for expenses. The
-  description, type, state, and amount columns support optional server sorting; the computed next
-  occurrence does not.
+- **List:** `/recurrences` is a `PaginatedTable` filtered by state (active, paused, ended; active
+  by default), type, and description, all kept in the URL, with the type, frequency and start and
+  end dates, next occurrence, target (account or card), category, state, and amount, negative for
+  expenses. The description, type, state, and amount columns support optional server sorting; the
+  computed next occurrence does not.
 - **Create:** the form takes the type (income or expense), the target (an account, or a card for
   expenses only), description, amount, frequency (weekly, monthly, yearly), start date, optional
   end date (on or after the start date), a category of the same kind, and notes. Selects offer
@@ -660,7 +661,9 @@ API derives from its movements: contributions minus withdrawals plus valuation a
 
 `/settings` saves the spending perspective (purchase date or invoice month), the dashboard's
 default month (current or next), and, for each dashboard card in turn, whether it opens visible or
-hidden (collapsed to its title) as soon as they change. Changing one card sends the whole
+hidden (collapsed to its title) as soon as they change. Each card's name sits beside its visible or
+hidden options; the cards stack in one column on small screens and fill two columns side by side from
+the `md` breakpoint (three from `xxl`), separated by vertical dividers, so the options stay close to their names. Changing one card sends the whole
 `collapsedDashboardCards` list, which replaces the saved one. Its transaction categories panel is a `PaginatedTable`
 filtered by kind and status with the shared list filters (expense and active by default), with
 filters, page, and size kept in the URL. Categories follow the API order (stored name), so global

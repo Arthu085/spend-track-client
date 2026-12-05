@@ -6,6 +6,7 @@ import {
   Divider,
   Flex,
   Form,
+  Grid,
   Radio,
   Row,
   Skeleton,
@@ -37,9 +38,16 @@ const withCardCollapsed = (
     option === card ? collapsed : collapsedCards.includes(option),
   );
 
+const dashboardCardColumnCount = ({
+  md,
+  xxl,
+}: Partial<Record<'md' | 'xxl', boolean>>) => (xxl ? 3 : md ? 2 : 1);
+
 export const PreferencesPanel = () => {
   const { t } = useTranslation();
   const { token } = theme.useToken();
+  const columnCount = dashboardCardColumnCount(Grid.useBreakpoint());
+  const columnDivider = `${token.lineWidth}px ${token.lineType} ${token.colorSplit}`;
   const { showError } = useFeedbackModal();
   const { data: preferences, error } = usePreferences();
   const mutation = useUpdatePreferences();
@@ -109,48 +117,63 @@ export const PreferencesPanel = () => {
               label={t('preferences.fields.collapsedDashboardCards')}
               style={{ marginBottom: 0 }}
             >
-              <Flex vertical gap="small">
-                {dashboardCardSchema.options.map((card) => {
+              <Row gutter={[{ md: 48 }, 8]}>
+                {dashboardCardSchema.options.map((card, index) => {
                   const title = t(dashboardCardTitles[card]);
 
                   return (
-                    <Flex
+                    <Col
                       key={card}
-                      justify="space-between"
-                      align="center"
-                      gap="small"
-                      wrap
+                      xs={24}
+                      md={12}
+                      xxl={8}
+                      style={
+                        index % columnCount === 0
+                          ? undefined
+                          : { borderInlineStart: columnDivider }
+                      }
                     >
-                      <Typography.Text>{title}</Typography.Text>
-                      <Radio.Group
-                        aria-label={title}
-                        value={preferences.collapsedDashboardCards.includes(
-                          card,
-                        )}
-                        onChange={({ target }) =>
-                          save({
-                            collapsedDashboardCards: withCardCollapsed(
-                              preferences.collapsedDashboardCards,
-                              card,
-                              target.value === true,
-                            ),
-                          })
-                        }
-                        options={[
-                          {
-                            value: false,
-                            label: t('preferences.dashboardCardStates.visible'),
-                          },
-                          {
-                            value: true,
-                            label: t('preferences.dashboardCardStates.hidden'),
-                          },
-                        ]}
-                      />
-                    </Flex>
+                      <Flex
+                        justify="space-between"
+                        align="center"
+                        gap="small"
+                        wrap
+                      >
+                        <Typography.Text>{title}</Typography.Text>
+                        <Radio.Group
+                          aria-label={title}
+                          value={preferences.collapsedDashboardCards.includes(
+                            card,
+                          )}
+                          onChange={({ target }) =>
+                            save({
+                              collapsedDashboardCards: withCardCollapsed(
+                                preferences.collapsedDashboardCards,
+                                card,
+                                target.value === true,
+                              ),
+                            })
+                          }
+                          options={[
+                            {
+                              value: false,
+                              label: t(
+                                'preferences.dashboardCardStates.visible',
+                              ),
+                            },
+                            {
+                              value: true,
+                              label: t(
+                                'preferences.dashboardCardStates.hidden',
+                              ),
+                            },
+                          ]}
+                        />
+                      </Flex>
+                    </Col>
                   );
                 })}
-              </Flex>
+              </Row>
             </Form.Item>
           </Form>
         </ConfigProvider>
