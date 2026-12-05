@@ -17,6 +17,11 @@ import {
 } from '@/test/http-stub';
 import { renderRoute } from '@/test/render-route';
 import {
+  columnHeader,
+  expectHeaderSortCycle,
+  expectSortableHeaders,
+} from '@/test/list-sorting';
+import {
   type DashboardCard,
   dashboardCardSchema,
   type Preferences,
@@ -87,6 +92,7 @@ const renderSettings = (
     string,
     StubResponse | ((config: InternalAxiosRequestConfig) => StubResponse)
   > = {},
+  path: string = AppRoutes.FINANCIAL_SETTINGS,
 ) => {
   const requests = stubHttpRoutes(httpClient, {
     'GET /auth/csrf': csrfResponse('csrf-token'),
@@ -97,7 +103,7 @@ const renderSettings = (
     'GET /transaction-categories': listPage([food, pets]),
     ...routes,
   });
-  const rendered = renderRoute(AppRoutes.FINANCIAL_SETTINGS);
+  const rendered = renderRoute(path);
   const sent = (key: string) =>
     requests.filter((request) => requestKey(request) === key);
 
@@ -203,6 +209,31 @@ describe('FinancialSettingsPage', () => {
       expectSelected(option(budget, 'hidden'), true);
     });
     expectSelected(option(accounts, 'hidden'), true);
+  });
+
+  it('sorts transaction categories on the server', async () => {
+    const { router, sent } = renderSettings(
+      {},
+      `${AppRoutes.FINANCIAL_SETTINGS}?page=2&kind=INCOME`,
+    );
+    await findRow(food.uuid);
+
+    await expectHeaderSortCycle(
+      columnHeader(i18n.t('transactionCategories.fields.scope')),
+      () => sent('GET /transaction-categories').at(-1)?.params,
+      'scope',
+    );
+    expect(sent('GET /transaction-categories').at(-1)?.params).toEqual({
+      page: 1,
+      limit: 20,
+      kind: 'INCOME',
+      status: 'ACTIVE',
+    });
+    expect(router.state.location.search).toBe('?kind=INCOME');
+    expectSortableHeaders([
+      i18n.t('transactionCategories.fields.name'),
+      i18n.t('transactionCategories.fields.status'),
+    ]);
   });
 
   it('lists expense categories by default and keeps global ones read-only', async () => {
