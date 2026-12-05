@@ -95,6 +95,43 @@ export const themeConfigs: Record<ThemeMode, ThemeConfig> = {
   },
 };
 
+const TOUCH_FIELD_FONT_SIZE = 16;
+
+// Select sizes its padding from the global text height, so its larger text keeps that height.
+const touchSelectLineHeight = (() => {
+  const { fontSize, lineHeight } = theme.getDesignToken();
+  return Math.round(fontSize * lineHeight) / TOUCH_FIELD_FONT_SIZE;
+})();
+
+const withTouchFieldFontSize = ({
+  components,
+  ...config
+}: ThemeConfig): ThemeConfig => ({
+  ...config,
+  components: {
+    ...components,
+    Input: { ...components?.Input, inputFontSize: TOUCH_FIELD_FONT_SIZE },
+    InputNumber: {
+      ...components?.InputNumber,
+      inputFontSize: TOUCH_FIELD_FONT_SIZE,
+    },
+    DatePicker: {
+      ...components?.DatePicker,
+      inputFontSize: TOUCH_FIELD_FONT_SIZE,
+    },
+    Select: {
+      ...components?.Select,
+      fontSize: TOUCH_FIELD_FONT_SIZE,
+      lineHeight: touchSelectLineHeight,
+    },
+  },
+});
+
+export const touchThemeConfigs: Record<ThemeMode, ThemeConfig> = {
+  light: withTouchFieldFontSize(themeConfigs.light),
+  dark: withTouchFieldFontSize(themeConfigs.dark),
+};
+
 export const applyDocumentTheme = (mode: ThemeMode) => {
   const { style } = document.documentElement;
   style.colorScheme = mode;

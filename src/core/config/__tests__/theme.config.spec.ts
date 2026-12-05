@@ -1,6 +1,10 @@
 import { theme } from 'antd';
 import { describe, expect, it } from 'vitest';
-import { applyDocumentTheme, themeConfigs } from '../theme.config';
+import {
+  applyDocumentTheme,
+  themeConfigs,
+  touchThemeConfigs,
+} from '../theme.config';
 
 const lightToken = theme.getDesignToken(themeConfigs.light);
 const darkToken = theme.getDesignToken(themeConfigs.dark);
@@ -107,6 +111,22 @@ describe('themeConfigs.dark', () => {
       Radio: { colorWhite: '#000000', buttonSolidCheckedColor: '#000000' },
       Switch: { handleBg: '#000000' },
     });
+  });
+});
+
+// iOS zooms in on focused fields whose text is smaller than 16px.
+describe.each(['light', 'dark'] as const)('touchThemeConfigs.%s', (mode) => {
+  it('uses 16px text in form fields', () => {
+    expect(touchThemeConfigs[mode].components).toMatchObject({
+      Input: { inputFontSize: 16 },
+      InputNumber: { inputFontSize: 16 },
+      DatePicker: { inputFontSize: 16 },
+      Select: { fontSize: 16, lineHeight: 22 / 16 },
+    });
+  });
+
+  it('keeps the base theme tokens and component overrides', () => {
+    expect(touchThemeConfigs[mode]).toMatchObject(themeConfigs[mode]);
   });
 });
 

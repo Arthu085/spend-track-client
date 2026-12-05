@@ -6,10 +6,15 @@ import type { Locale } from 'antd/es/locale';
 import { type PropsWithChildren, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createQueryClient } from '@/core/config/query-client.config';
-import { applyDocumentTheme, themeConfigs } from '@/core/config/theme.config';
+import {
+  applyDocumentTheme,
+  themeConfigs,
+  touchThemeConfigs,
+} from '@/core/config/theme.config';
 import { type Language, toLanguage } from '@/core/i18n/language';
 import { useLanguageSync } from '@/core/i18n/use-change-language';
 import { UpdatePrompt } from '@/core/pwa/update-prompt';
+import { useCoarsePointer } from '@/core/theme/use-coarse-pointer';
 import { useThemeMode } from '@/core/theme/use-theme-mode';
 import {
   clearSession,
@@ -51,6 +56,7 @@ export const AppProviders = ({ children }: PropsWithChildren) => {
   const { i18n } = useTranslation();
   const language = toLanguage(i18n.language);
   const themeMode = useThemeMode();
+  const isCoarsePointer = useCoarsePointer();
 
   useEffect(() => {
     applyDocumentTheme(themeMode);
@@ -62,7 +68,7 @@ export const AppProviders = ({ children }: PropsWithChildren) => {
     <QueryClientProvider client={queryClient}>
       <LanguageSync />
       <ConfigProvider
-        theme={themeConfigs[themeMode]}
+        theme={(isCoarsePointer ? touchThemeConfigs : themeConfigs)[themeMode]}
         locale={antdLocales[language]}
         modal={modalConfig}
       >
