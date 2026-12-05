@@ -25,6 +25,8 @@ export const investmentProgressSchema = z.object({
   percent: z.number().int().nonnegative(),
 });
 
+export const investmentSortBySchema = z.enum(['name', 'type', 'status']);
+
 export const investmentSchema = z.object({
   uuid: z.string(),
   name: z.string(),
@@ -41,6 +43,13 @@ export const investmentSchema = z.object({
   createdAt: z.string(),
   updatedAt: z.string(),
 });
+
+export const investmentMovementSortBySchema = z.enum([
+  'date',
+  'type',
+  'amount',
+  'state',
+]);
 
 export const investmentMovementSchema = z.object({
   uuid: z.string(),

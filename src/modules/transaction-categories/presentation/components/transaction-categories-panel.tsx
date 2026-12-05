@@ -16,6 +16,7 @@ import { IconActionButton } from '@/shared/components/icon-action-button';
 import { useFeedbackModal } from '@/shared/feedback/use-feedback-modal';
 import { PaginatedTable } from '@/shared/list/paginated-table';
 import { useListParams } from '@/shared/list/use-list-params';
+import { useListSorting } from '@/shared/list/use-list-sorting';
 import {
   transactionCategoryFiltersShape,
   defaultTransactionCategoryFilters,
@@ -23,6 +24,7 @@ import {
 import {
   type TransactionCategory,
   isPersonalTransactionCategory,
+  transactionCategorySortBySchema,
 } from '../../domain/transaction-category.schema';
 import {
   useTransactionCategories,
@@ -42,12 +44,14 @@ export const TransactionCategoriesPanel = () => {
     transactionCategoryFiltersShape,
     defaultTransactionCategoryFilters,
   );
+  const listSorting = useListSorting(transactionCategorySortBySchema);
   const [editor, setEditor] = useState<EditorState | null>(null);
   const { page, limit, filters } = listParams;
   const transactionCategoriesQuery = useTransactionCategories({
     page,
     limit,
     ...filters,
+    ...listSorting.sorting,
   });
   const statusMutation = useUpdateTransactionCategoryStatus();
   const deleteMutation = useDeleteTransactionCategory();
@@ -70,6 +74,7 @@ export const TransactionCategoriesPanel = () => {
     {
       title: t('transactionCategories.fields.name'),
       dataIndex: 'name',
+      ...listSorting.columnSorting('name'),
       render: (_, { name, color }) => (
         <Badge color={color ?? undefined} text={name} />
       ),
@@ -77,6 +82,7 @@ export const TransactionCategoriesPanel = () => {
     {
       title: t('transactionCategories.fields.scope'),
       dataIndex: 'scopeLabel',
+      ...listSorting.columnSorting('scope'),
       render: (_, { scope, scopeLabel }) => (
         <Tag color={scope === 'PERSONAL' ? 'processing' : undefined}>
           {scopeLabel}
@@ -86,6 +92,7 @@ export const TransactionCategoriesPanel = () => {
     {
       title: t('transactionCategories.fields.status'),
       dataIndex: 'status',
+      ...listSorting.columnSorting('status'),
       render: (_, category) =>
         isPersonalTransactionCategory(category) ? (
           <Space>
@@ -177,6 +184,11 @@ export const TransactionCategoriesPanel = () => {
           listParams={listParams}
           rowKey="uuid"
           columns={columns}
+          onChange={(_pagination, _filters, sorter, extra) => {
+            if (extra.action === 'sort' && !Array.isArray(sorter)) {
+              listSorting.setSorting(sorter.columnKey, sorter.order);
+            }
+          }}
         />
       </Flex>
       <TransactionCategoryFormModal

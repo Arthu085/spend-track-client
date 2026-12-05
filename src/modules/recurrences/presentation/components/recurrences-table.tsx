@@ -17,12 +17,15 @@ import { formatDateOnly } from '@/shared/date/date-only';
 import { useFeedbackModal } from '@/shared/feedback/use-feedback-modal';
 import { PaginatedTable } from '@/shared/list/paginated-table';
 import type { ListParams } from '@/shared/list/use-list-params';
+import type { ListSorting } from '@/shared/list/use-list-sorting';
+import type { z } from 'zod';
 import { formatMoney } from '@/shared/money/money';
 import { MoneyText } from '@/shared/money/money-text';
 import type { recurrenceFiltersShape } from '../../domain/recurrence-form.schemas';
 import {
   isRecurrenceEnded,
   type Recurrence,
+  type recurrenceSortBySchema,
 } from '../../domain/recurrence.schema';
 import { useUpdateRecurrenceState } from '../../infra/recurrences.queries';
 import { RecurrenceStateTag } from './recurrence-state-tag';
@@ -30,6 +33,7 @@ import { RecurrenceStateTag } from './recurrence-state-tag';
 interface RecurrencesTableProps {
   query: UseQueryResult<PaginatedResponse<Recurrence>>;
   listParams: ListParams<typeof recurrenceFiltersShape>;
+  listSorting: ListSorting<z.infer<typeof recurrenceSortBySchema>>;
   onShowOccurrences: (recurrence: Recurrence) => void;
   onEdit: (recurrence: Recurrence) => void;
   onEnd: (recurrence: Recurrence) => void;
@@ -38,6 +42,7 @@ interface RecurrencesTableProps {
 export const RecurrencesTable = ({
   query,
   listParams,
+  listSorting,
   onShowOccurrences,
   onEdit,
   onEnd,
@@ -66,6 +71,7 @@ export const RecurrencesTable = ({
     {
       title: t('recurrences.fields.description'),
       dataIndex: 'description',
+      ...listSorting.columnSorting('description'),
       render: (_, { description, notes }) => (
         <Flex vertical>
           {description}
@@ -83,7 +89,7 @@ export const RecurrencesTable = ({
     },
     {
       title: t('recurrences.fields.type'),
-      key: 'type',
+      ...listSorting.columnSorting('type'),
       render: (_, { typeLabel, savingStrategy }) => (
         <Flex vertical>
           {typeLabel}
@@ -158,11 +164,13 @@ export const RecurrencesTable = ({
     {
       title: t('recurrences.fields.state'),
       dataIndex: 'state',
+      ...listSorting.columnSorting('state'),
       render: (_, recurrence) => <RecurrenceStateTag {...recurrence} />,
     },
     {
       title: t('recurrences.fields.amount'),
       dataIndex: 'amount',
+      ...listSorting.columnSorting('amount'),
       align: 'right',
       render: (_, { type, amount }) => (
         <MoneyText amount={type === 'EXPENSE' ? `-${amount}` : amount} />
@@ -236,6 +244,11 @@ export const RecurrencesTable = ({
       listParams={listParams}
       rowKey="uuid"
       columns={columns}
+      onChange={(_pagination, _filters, sorter, extra) => {
+        if (extra.action === 'sort' && !Array.isArray(sorter)) {
+          listSorting.setSorting(sorter.columnKey, sorter.order);
+        }
+      }}
       locale={{ emptyText: t('recurrences.empty') }}
     />
   );

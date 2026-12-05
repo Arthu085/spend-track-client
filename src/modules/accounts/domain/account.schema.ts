@@ -9,6 +9,13 @@ export const accountTypeSchema = z.enum([
   'OTHER',
 ]);
 
+export const accountSortBySchema = z.enum([
+  'name',
+  'type',
+  'openingBalance',
+  'status',
+]);
+
 export const accountSchema = z.object({
   uuid: z.string(),
   name: z.string(),

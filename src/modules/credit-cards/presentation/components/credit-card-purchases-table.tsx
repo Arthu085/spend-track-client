@@ -20,10 +20,15 @@ import { formatDateOnly } from '@/shared/date/date-only';
 import { useFeedbackModal } from '@/shared/feedback/use-feedback-modal';
 import { PaginatedTable } from '@/shared/list/paginated-table';
 import type { ListParams } from '@/shared/list/use-list-params';
+import type { ListSorting } from '@/shared/list/use-list-sorting';
+import type { z } from 'zod';
 import { isPositiveMoney } from '@/shared/money/money';
 import { MoneyText } from '@/shared/money/money-text';
 import type { creditCardPurchaseFiltersShape } from '../../domain/credit-card-form.schemas';
-import type { CreditCardPurchase } from '../../domain/credit-card.schema';
+import type {
+  CreditCardPurchase,
+  creditCardPurchaseSortBySchema,
+} from '../../domain/credit-card.schema';
 import {
   useDeleteCreditCardPurchase,
   useDeleteCreditCardRefund,
@@ -36,6 +41,7 @@ type Refund = CreditCardPurchase['refunds'][number];
 interface CreditCardPurchasesTableProps {
   query: UseQueryResult<PaginatedResponse<CreditCardPurchase>>;
   listParams: ListParams<typeof creditCardPurchaseFiltersShape>;
+  listSorting: ListSorting<z.infer<typeof creditCardPurchaseSortBySchema>>;
   onEdit: (purchase: CreditCardPurchase) => void;
   onRefund: (purchase: CreditCardPurchase) => void;
 }
@@ -43,6 +49,7 @@ interface CreditCardPurchasesTableProps {
 export const CreditCardPurchasesTable = ({
   query,
   listParams,
+  listSorting,
   onEdit,
   onRefund,
 }: CreditCardPurchasesTableProps) => {
@@ -148,11 +155,13 @@ export const CreditCardPurchasesTable = ({
     {
       title: t('creditCards.fields.purchaseDate'),
       dataIndex: 'purchaseDate',
+      ...listSorting.columnSorting('purchaseDate'),
       render: (_, { purchaseDate }) => formatDate(purchaseDate),
     },
     {
       title: t('creditCards.fields.description'),
       dataIndex: 'description',
+      ...listSorting.columnSorting('description'),
       render: (_, { description, notes }) => (
         <Flex vertical>
           {description}
@@ -170,12 +179,12 @@ export const CreditCardPurchasesTable = ({
     },
     {
       title: t('creditCards.fields.card'),
-      key: 'card',
+      ...listSorting.columnSorting('card'),
       render: (_, { card }) => card.name,
     },
     {
       title: t('creditCards.fields.category'),
-      key: 'category',
+      ...listSorting.columnSorting('category'),
       render: (_, { category }) => (
         <Badge color={category.color ?? undefined} text={category.name} />
       ),
@@ -183,6 +192,7 @@ export const CreditCardPurchasesTable = ({
     {
       title: t('creditCards.fields.amount'),
       dataIndex: 'amount',
+      ...listSorting.columnSorting('amount'),
       align: 'right',
       render: (
         _,
@@ -269,6 +279,11 @@ export const CreditCardPurchasesTable = ({
       listParams={listParams}
       rowKey="uuid"
       columns={columns}
+      onChange={(_pagination, _filters, sorter, extra) => {
+        if (extra.action === 'sort' && !Array.isArray(sorter)) {
+          listSorting.setSorting(sorter.columnKey, sorter.order);
+        }
+      }}
       locale={{ emptyText: t('creditCards.purchases.empty') }}
       expandable={{
         expandedRowRender: (purchase) => (

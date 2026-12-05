@@ -18,10 +18,13 @@ import { useArchiveWithPendingOperations } from '@/shared/components/use-archive
 import { useFeedbackModal } from '@/shared/feedback/use-feedback-modal';
 import { PaginatedTable } from '@/shared/list/paginated-table';
 import type { ListParams } from '@/shared/list/use-list-params';
+import type { ListSorting } from '@/shared/list/use-list-sorting';
+import type { z } from 'zod';
 import { MoneyText } from '@/shared/money/money-text';
 import type { investmentFiltersShape } from '../../domain/investment-form.schemas';
 import type {
   Investment,
+  investmentSortBySchema,
   TransferMovementType,
 } from '../../domain/investment.schema';
 import { fetchInvestmentPendingOperations } from '../../infra/investments.api';
@@ -34,6 +37,7 @@ import { InvestmentProgress } from './investment-progress';
 interface InvestmentsTableProps {
   query: UseQueryResult<PaginatedResponse<Investment>>;
   listParams: ListParams<typeof investmentFiltersShape>;
+  listSorting: ListSorting<z.infer<typeof investmentSortBySchema>>;
   onEdit: (investment: Investment) => void;
   onMove: (investment: Investment, type: TransferMovementType) => void;
   onValuate: (investment: Investment) => void;
@@ -42,6 +46,7 @@ interface InvestmentsTableProps {
 export const InvestmentsTable = ({
   query,
   listParams,
+  listSorting,
   onEdit,
   onMove,
   onValuate,
@@ -88,10 +93,12 @@ export const InvestmentsTable = ({
     {
       title: t('investments.fields.name'),
       dataIndex: 'name',
+      ...listSorting.columnSorting('name'),
     },
     {
       title: t('investments.fields.type'),
       dataIndex: 'typeLabel',
+      ...listSorting.columnSorting('type'),
     },
     {
       title: t('investments.fields.currentValue'),
@@ -115,6 +122,7 @@ export const InvestmentsTable = ({
     {
       title: t('investments.fields.status'),
       dataIndex: 'status',
+      ...listSorting.columnSorting('status'),
       render: (_, { uuid, name, status, statusLabel }) => (
         <Space>
           <Switch
@@ -212,6 +220,11 @@ export const InvestmentsTable = ({
         listParams={listParams}
         rowKey="uuid"
         columns={columns}
+        onChange={(_pagination, _filters, sorter, extra) => {
+          if (extra.action === 'sort' && !Array.isArray(sorter)) {
+            listSorting.setSorting(sorter.columnKey, sorter.order);
+          }
+        }}
         locale={{ emptyText: t('investments.empty') }}
       />
       <PendingOperationsModal

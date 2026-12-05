@@ -4,11 +4,15 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useModalTarget } from '@/shared/forms/use-modal-target';
 import { useListParams } from '@/shared/list/use-list-params';
+import { useListSorting } from '@/shared/list/use-list-sorting';
 import {
   defaultRecurrenceFilters,
   recurrenceFiltersShape,
 } from '../../domain/recurrence-form.schemas';
-import type { Recurrence } from '../../domain/recurrence.schema';
+import {
+  type Recurrence,
+  recurrenceSortBySchema,
+} from '../../domain/recurrence.schema';
 import { useRecurrences } from '../../infra/recurrences.queries';
 import { EditRecurrenceModal } from '../components/edit-recurrence.modal';
 import { EndRecurrenceModal } from '../components/end-recurrence.modal';
@@ -24,7 +28,13 @@ export const RecurrencesPage = () => {
     defaultRecurrenceFilters,
   );
   const { page, limit, filters } = listParams;
-  const recurrencesQuery = useRecurrences({ page, limit, ...filters });
+  const listSorting = useListSorting(recurrenceSortBySchema);
+  const recurrencesQuery = useRecurrences({
+    page,
+    limit,
+    ...filters,
+    ...listSorting.sorting,
+  });
   const [isCreating, setCreating] = useState(false);
   const editing = useModalTarget<Recurrence>();
   const ending = useModalTarget<Recurrence>();
@@ -48,6 +58,7 @@ export const RecurrencesPage = () => {
       <RecurrencesTable
         query={recurrencesQuery}
         listParams={listParams}
+        listSorting={listSorting}
         onShowOccurrences={viewing.show}
         onEdit={editing.show}
         onEnd={ending.show}

@@ -13,6 +13,7 @@ import {
   pendingOperationsSchema,
 } from '@/shared/domain/pending-operations.schema';
 import type { RecordStatus } from '@/shared/domain/record-status.schema';
+import type { ListSortParams } from '@/shared/list/use-list-sorting';
 import type {
   InvestmentMovementPayload,
   InvestmentPayload,
@@ -22,18 +23,24 @@ import {
   type Investment,
   type InvestmentMovement,
   investmentMovementSchema,
+  investmentMovementSortBySchema,
   investmentSchema,
+  investmentSortBySchema,
   type InvestmentType,
 } from '../domain/investment.schema';
 
-export interface InvestmentListParams {
+export interface InvestmentListParams extends ListSortParams<
+  z.infer<typeof investmentSortBySchema>
+> {
   page?: number;
   limit?: number;
   type?: InvestmentType;
   status?: RecordStatus;
 }
 
-export interface InvestmentMovementListParams {
+export interface InvestmentMovementListParams extends ListSortParams<
+  z.infer<typeof investmentMovementSortBySchema>
+> {
   page?: number;
   limit?: number;
 }

@@ -15,6 +15,11 @@ import {
 import { formatMoney } from '@/shared/money/money';
 import { findDialog } from '@/test/find-dialog';
 import { requestBody } from '@/test/http-stub';
+import {
+  columnHeader,
+  expectHeaderSortCycle,
+  expectSortableHeaders,
+} from '@/test/list-sorting';
 import { buildInvestment, buildInvestmentMovement } from './investment-fixture';
 
 const trip = buildInvestment();
@@ -71,6 +76,29 @@ describe('InvestmentsPage', () => {
       `${AppRoutes.RECURRENCES}?type=INVESTMENT_CONTRIBUTION`,
     );
     expect(within(link).queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('sorts investments on the server while keeping the other parameters', async () => {
+    const { router, sent } = renderWithRoutes(
+      `${AppRoutes.INVESTMENTS}?page=2&type=GOAL&extra=keep`,
+      { 'GET /investments': listPage([trip, reserve]) },
+    );
+    await findRow(trip.uuid);
+
+    await expectHeaderSortCycle(
+      columnHeader(i18n.t('investments.fields.type')),
+      () => sent('GET /investments').at(-1)?.params,
+      'type',
+    );
+    expect(sent('GET /investments').at(-1)?.params).toMatchObject({
+      page: 1,
+      type: 'GOAL',
+    });
+    expect(router.state.location.search).toBe('?type=GOAL&extra=keep');
+    expectSortableHeaders([
+      i18n.t('investments.fields.name'),
+      i18n.t('investments.fields.status'),
+    ]);
   });
 
   it('lists active investments with their value and target progress', async () => {

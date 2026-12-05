@@ -40,6 +40,7 @@ import {
   deleteInvestment,
   fetchInvestmentMovements,
   fetchInvestmentPendingOperations,
+  fetchInvestments,
   updateInvestmentMovementState,
   updateInvestmentStatus,
 } from '@/modules/investments/infra/investments.api';
@@ -217,6 +218,73 @@ describe('real backend finance contracts', () => {
     await deleteAccount(created.data.uuid);
     await deleteAccount(wallet.data.uuid);
     expect((await fetchDashboard()).accounts).toEqual([]);
+  });
+
+  it('sorts every financial listing on the server before pagination', async () => {
+    const created = [];
+
+    for (const openingBalance of ['10.00', '30.00', '20.00']) {
+      created.push(
+        (
+          await createAccount({
+            name: `Contract sorting ${openingBalance}`,
+            type: 'CHECKING',
+            openingBalance,
+            openingBalanceDate: '2026-10-01',
+            isDefault: false,
+          })
+        ).data,
+      );
+    }
+
+    const investment = (
+      await createInvestment({
+        name: 'Contract sorting reserve',
+        type: 'RESERVE',
+        targetAmount: null,
+      })
+    ).data;
+
+    try {
+      for (const sortOrder of ['ASC', 'DESC'] as const) {
+        const params = { sortBy: 'openingBalance', sortOrder } as const;
+        const all = (await fetchAccounts({ ...params, limit: 50 })).data;
+        const cents = all.map(({ openingBalance }) =>
+          moneyToCents(openingBalance),
+        );
+        const first = await fetchAccounts({ ...params, page: 1, limit: 1 });
+        const second = await fetchAccounts({ ...params, page: 2, limit: 1 });
+
+        expect(cents).toEqual(
+          [...cents].sort((a, b) => (sortOrder === 'ASC' ? a - b : b - a)),
+        );
+        expect([...first.data, ...second.data].map(({ uuid }) => uuid)).toEqual(
+          all.slice(0, 2).map(({ uuid }) => uuid),
+        );
+      }
+
+      const categories = await fetchTransactionCategories({
+        sortBy: 'scope',
+        limit: 50,
+      });
+
+      expect(categories.data[0].scope).toBe('GLOBAL');
+      await fetchCreditCards({ sortBy: 'creditLimit', sortOrder: 'DESC' });
+      await fetchCreditCardPurchases({ sortBy: 'category' });
+      await fetchInvestments({ sortBy: 'type', sortOrder: 'DESC' });
+      await fetchInvestmentMovements(investment.uuid, {
+        sortBy: 'amount',
+        sortOrder: 'DESC',
+      });
+      await fetchTransactions({ sortBy: 'account' });
+      await fetchRecurrences({ sortBy: 'state', sortOrder: 'DESC' });
+    } finally {
+      await deleteInvestment(investment.uuid);
+
+      for (const { uuid } of created) {
+        await deleteAccount(uuid);
+      }
+    }
   });
 
   it('lists global categories and keeps personal ones private', async () => {

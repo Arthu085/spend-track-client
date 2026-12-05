@@ -13,6 +13,11 @@ import {
   type StubResponse,
   stubHttpRoutes,
 } from '@/test/http-stub';
+import {
+  columnHeader,
+  expectHeaderSortCycle,
+  expectSortableHeaders,
+} from '@/test/list-sorting';
 import { renderRoute } from '@/test/render-route';
 import type { Account } from '../../domain/account.schema';
 
@@ -95,6 +100,51 @@ const findRow = (uuid: string) =>
   });
 
 describe('AccountsPage', () => {
+  it('sorts accounts on the server while keeping filters and other parameters', async () => {
+    const { router, sent } = renderAccounts(
+      {},
+      `${AppRoutes.ACCOUNTS}?page=2&status=INACTIVE&extra=keep`,
+    );
+    await findRow(checking.uuid);
+
+    await expectHeaderSortCycle(
+      columnHeader(i18n.t('accounts.fields.openingBalance')),
+      () => sent('GET /accounts').at(-1)?.params,
+      'openingBalance',
+    );
+    expect(sent('GET /accounts').at(-1)?.params).toEqual({
+      page: 1,
+      limit: 20,
+      status: 'INACTIVE',
+    });
+    expect(router.state.location.search).toBe('?status=INACTIVE&extra=keep');
+    expectSortableHeaders([
+      i18n.t('accounts.fields.name'),
+      i18n.t('accounts.fields.type'),
+      i18n.t('accounts.fields.status'),
+    ]);
+  });
+
+  it('requests the sorting kept in the URL', async () => {
+    const { sent } = renderAccounts(
+      {},
+      `${AppRoutes.ACCOUNTS}?sortBy=name&sortOrder=DESC`,
+    );
+    await findRow(checking.uuid);
+
+    expect(sent('GET /accounts')[0].params).toEqual({
+      page: 1,
+      limit: 20,
+      status: 'ACTIVE',
+      sortBy: 'name',
+      sortOrder: 'DESC',
+    });
+    expect(columnHeader(i18n.t('accounts.fields.name'))).toHaveAttribute(
+      'aria-sort',
+      'descending',
+    );
+  });
+
   it('lists active accounts by default and inactive ones through the status filter', async () => {
     const { router, sent } = renderAccounts();
 

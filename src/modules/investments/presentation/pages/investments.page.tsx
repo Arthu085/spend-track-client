@@ -6,11 +6,15 @@ import { Link } from 'react-router';
 import { AppRoutes } from '@/core/router/app-routes';
 import { useModalTarget } from '@/shared/forms/use-modal-target';
 import { useListParams } from '@/shared/list/use-list-params';
+import { useListSorting } from '@/shared/list/use-list-sorting';
 import {
   defaultInvestmentFilters,
   investmentFiltersShape,
 } from '../../domain/investment-form.schemas';
-import type { Investment } from '../../domain/investment.schema';
+import {
+  type Investment,
+  investmentSortBySchema,
+} from '../../domain/investment.schema';
 import { useInvestments } from '../../infra/investments.queries';
 import { InvestmentFormModal } from '../components/investment-form.modal';
 import {
@@ -32,8 +36,14 @@ export const InvestmentsPage = () => {
     investmentFiltersShape,
     defaultInvestmentFilters,
   );
+  const listSorting = useListSorting(investmentSortBySchema);
   const { page, limit, filters } = listParams;
-  const investmentsQuery = useInvestments({ page, limit, ...filters });
+  const investmentsQuery = useInvestments({
+    page,
+    limit,
+    ...filters,
+    ...listSorting.sorting,
+  });
   const [editor, setEditor] = useState<EditorState | null>(null);
   const moving = useModalTarget<MovementTarget>();
   const valuating = useModalTarget<Investment>();
@@ -66,6 +76,7 @@ export const InvestmentsPage = () => {
       <InvestmentsTable
         query={investmentsQuery}
         listParams={listParams}
+        listSorting={listSorting}
         onEdit={(investment) => setEditor({ mode: 'edit', investment })}
         onMove={(investment, type) => moving.show({ investment, type })}
         onValuate={(investment) => valuating.show(investment)}

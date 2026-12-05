@@ -8,6 +8,11 @@ import {
   buildCreditCardPurchase,
 } from '@/test/credit-card-fixture';
 import { findDialog } from '@/test/find-dialog';
+import {
+  columnHeader,
+  expectHeaderSortCycle,
+  expectSortableHeaders,
+} from '@/test/list-sorting';
 import { requestBody } from '@/test/http-stub';
 import {
   chooseOption,
@@ -59,6 +64,33 @@ describe('CreditCardPurchasesPage', () => {
       from: '2026-10-01',
       to: '2026-10-31',
     });
+  });
+
+  it('sorts purchases on the server within the selected month', async () => {
+    const { router, sent } = renderWithRoutes(`${OCTOBER_2026}&page=2`, {
+      'GET /credit-cards': listPage([visa]),
+      'GET /credit-card-purchases': listPage([shoes]),
+    });
+    await findRow(shoes.uuid);
+
+    await expectHeaderSortCycle(
+      columnHeader(i18n.t('creditCards.fields.category')),
+      () => sent('GET /credit-card-purchases').at(-1)?.params,
+      'category',
+    );
+    expect(sent('GET /credit-card-purchases').at(-1)?.params).toEqual({
+      page: 1,
+      limit: 20,
+      from: '2026-10-01',
+      to: '2026-10-31',
+    });
+    expect(router.state.location.search).toBe('?year=2026&month=10');
+    expectSortableHeaders([
+      i18n.t('creditCards.fields.purchaseDate'),
+      i18n.t('creditCards.fields.description'),
+      i18n.t('creditCards.fields.card'),
+      i18n.t('creditCards.fields.amount'),
+    ]);
   });
 
   it('records a purchase in installments on the default card', async () => {
