@@ -886,9 +886,13 @@ the navigation drawer; the collapsed rail hides it. Bump `package.json` to chang
   page needs the API, so an offline start shows the route error page under the banner. There is no
   offline data or queued mutations.
 - **Touch zoom:** `src/index.css` sets `touch-action: manipulation` on `html`, so double-tapping
-  does not zoom, and forces form fields (`input`, `textarea`, `select`) to 16px on coarse-pointer
-  devices, so iOS does not zoom in when a field is focused (it does below 16px, and Ant Design uses
-  14px). Pinch-to-zoom stays available; the viewport does not set `maximum-scale` or
+  does not zoom. iOS zooms in when a focused field's text is smaller than 16px, and Ant Design uses
+  14px, so while `useCoarsePointer` (`src/core/theme/use-coarse-pointer.ts`) matches
+  `(pointer: coarse)`, `AppProviders` uses `touchThemeConfigs`: the theme with 16px text in `Input`
+  (including `TextArea` and `Password`), `InputNumber`, `DatePicker`, and `Select` (including its
+  options). `Select` sizes its padding from the global text height, so its `lineHeight` is
+  lowered to keep that height and the control stays 32px tall. Add the matching component token there when another field
+  component is used. Pinch-to-zoom stays available; the viewport does not set `maximum-scale` or
   `user-scalable`.
 
 Tests never load the service worker: Vitest aliases `virtual:pwa-register/react` to

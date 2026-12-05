@@ -10,14 +10,6 @@ body {
   margin: 0;
 }
 
-@media (pointer: coarse) {
-  input,
-  textarea,
-  select {
-    font-size: 16px !important;
-  }
-}
-
 .ant-input-password .ant-input-password-icon {
   min-inline-size: 24px;
   min-block-size: 24px;
