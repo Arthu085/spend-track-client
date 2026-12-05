@@ -20,6 +20,11 @@ import { buildCreditCard } from '@/test/credit-card-fixture';
 import { findDialog } from '@/test/find-dialog';
 import { requestBody } from '@/test/http-stub';
 import {
+  columnHeader,
+  expectHeaderSortCycle,
+  expectSortableHeaders,
+} from '@/test/list-sorting';
+import {
   buildRecurrence,
   buildRecurrenceOccurrence,
 } from '@/test/recurrence-fixture';
@@ -930,5 +935,33 @@ describe('RecurrencesPage', () => {
     expect(
       requestBody(sent(`PUT /recurrences/${netflix.uuid}/state`)[0]),
     ).toEqual({ state: 'PAUSED' });
+  });
+
+  it('sorts recurrences on the server while keeping the filters', async () => {
+    const { router, sent } = renderWithRoutes(
+      `${AppRoutes.RECURRENCES}?page=2&type=EXPENSE`,
+      {
+        'GET /credit-cards': listPage([visa]),
+        'GET /recurrences': listPage([netflix, rent]),
+      },
+    );
+    await findRow(netflix.uuid);
+
+    await expectHeaderSortCycle(
+      columnHeader(i18n.t('recurrences.fields.amount')),
+      () => sent('GET /recurrences').at(-1)?.params,
+      'amount',
+    );
+    expect(sent('GET /recurrences').at(-1)?.params).toMatchObject({
+      page: 1,
+      type: 'EXPENSE',
+    });
+    expect(router.state.location.search).toContain('type=EXPENSE');
+    expect(router.state.location.search).not.toContain('page=');
+    expectSortableHeaders([
+      i18n.t('recurrences.fields.description'),
+      i18n.t('recurrences.fields.type'),
+      i18n.t('recurrences.fields.state'),
+    ]);
   });
 });
