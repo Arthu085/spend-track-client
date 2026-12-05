@@ -900,7 +900,8 @@
     "navigation": "Menu de navegação",
     "toggleSidebar": "Expandir ou recolher o menu lateral",
     "expandAllSections": "Expandir todas as seções",
-    "collapseAllSections": "Recolher todas as seções"
+    "collapseAllSections": "Recolher todas as seções",
+    "version": "Versão {{version}}"
   },
   "navigation": {
     "home": "Início",
