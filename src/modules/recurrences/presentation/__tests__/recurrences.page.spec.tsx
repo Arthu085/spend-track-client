@@ -105,7 +105,51 @@ describe('RecurrencesPage', () => {
         }),
       ),
     ).toBeInTheDocument();
-    expect(sent('GET /recurrences')[0].params).toEqual({ page: 1, limit: 20 });
+    expect(sent('GET /recurrences')[0].params).toEqual({
+      page: 1,
+      limit: 20,
+      state: 'ACTIVE',
+    });
+  });
+
+  it('lists active recurrences by default and keeps the state filter required', async () => {
+    const { router, sent } = renderRecurrences();
+
+    await findRow(netflix.uuid);
+    const search = screen.getByRole('search');
+    expect(
+      within(search).getByTitle(i18n.t('recurrences.states.ACTIVE')),
+    ).toBeInTheDocument();
+    expect(search.querySelector('.ant-select-clear')).toBeNull();
+
+    fireEvent.mouseDown(
+      within(search).getByLabelText(i18n.t('recurrences.fields.state')),
+    );
+    fireEvent.click(
+      await screen.findByTitle(i18n.t('recurrences.states.PAUSED')),
+    );
+
+    await waitFor(() => {
+      expect(router.state.location.search).toBe('?state=PAUSED');
+    });
+    await waitFor(() => {
+      expect(sent('GET /recurrences').at(-1)?.params).toEqual({
+        page: 1,
+        limit: 20,
+        state: 'PAUSED',
+      });
+    });
+
+    fireEvent.click(
+      screen.getByRole('button', { name: i18n.t('list.filters.clear') }),
+    );
+
+    await waitFor(() => {
+      expect(router.state.location.search).toBe('');
+    });
+    expect(
+      within(search).getByTitle(i18n.t('recurrences.states.ACTIVE')),
+    ).toBeInTheDocument();
   });
 
   it('creates a monthly card charge on the default card', async () => {

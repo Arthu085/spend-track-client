@@ -543,9 +543,10 @@ generate up to 12 months ahead. Occurrences are never paid or received on their 
 confirmed when it happens, and completed or canceled occurrences are history that no recurrence
 operation changes.
 
-- **List:** `/recurrences` is a `PaginatedTable` filtered by state (active, paused, ended), type,
-  and description, all kept in the URL, with the type, frequency and start and end dates, next
-  occurrence, target (account or card), category, state, and amount, negative for expenses.
+- **List:** `/recurrences` is a `PaginatedTable` filtered by state (active, paused, ended; active
+  by default), type, and description, all kept in the URL, with the type, frequency and start and
+  end dates, next occurrence, target (account or card), category, state, and amount, negative for
+  expenses.
 - **Create:** the form takes the type (income or expense), the target (an account, or a card for
   expenses only), description, amount, frequency (weekly, monthly, yearly), start date, optional
   end date (on or after the start date), a category of the same kind, and notes. Selects offer

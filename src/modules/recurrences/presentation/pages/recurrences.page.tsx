@@ -4,7 +4,10 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useModalTarget } from '@/shared/forms/use-modal-target';
 import { useListParams } from '@/shared/list/use-list-params';
-import { recurrenceFiltersShape } from '../../domain/recurrence-form.schemas';
+import {
+  defaultRecurrenceFilters,
+  recurrenceFiltersShape,
+} from '../../domain/recurrence-form.schemas';
 import type { Recurrence } from '../../domain/recurrence.schema';
 import { useRecurrences } from '../../infra/recurrences.queries';
 import { EditRecurrenceModal } from '../components/edit-recurrence.modal';
@@ -16,7 +19,10 @@ import { RecurrencesTable } from '../components/recurrences-table';
 
 export const RecurrencesPage = () => {
   const { t } = useTranslation();
-  const listParams = useListParams(recurrenceFiltersShape);
+  const listParams = useListParams(
+    recurrenceFiltersShape,
+    defaultRecurrenceFilters,
+  );
   const { page, limit, filters } = listParams;
   const recurrencesQuery = useRecurrences({ page, limit, ...filters });
   const [isCreating, setCreating] = useState(false);

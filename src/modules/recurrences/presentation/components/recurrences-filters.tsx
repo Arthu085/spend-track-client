@@ -22,7 +22,6 @@ export const RecurrencesFilters = ({ listParams }: RecurrencesFiltersProps) => {
     <ListFiltersForm listParams={listParams}>
       <Form.Item name="state" label={t('recurrences.fields.state')}>
         <Select
-          allowClear
           options={recurrenceStateSchema.options.map((option) => ({
             value: option,
             label: t(`recurrences.states.${option}`),
