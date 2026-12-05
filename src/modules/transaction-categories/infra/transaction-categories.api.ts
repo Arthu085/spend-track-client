@@ -7,14 +7,18 @@ import {
 } from '@/core/http/api-envelope';
 import { httpClient } from '@/core/http/http-client';
 import type { RecordStatus } from '@/shared/domain/record-status.schema';
+import type { ListSortParams } from '@/shared/list/use-list-sorting';
 import type { TransactionCategoryForm } from '../domain/transaction-category-form.schemas';
 import {
   type TransactionCategory,
   type TransactionCategoryKind,
   transactionCategorySchema,
+  transactionCategorySortBySchema,
 } from '../domain/transaction-category.schema';
 
-export interface TransactionCategoryListParams {
+export interface TransactionCategoryListParams extends ListSortParams<
+  z.infer<typeof transactionCategorySortBySchema>
+> {
   page?: number;
   limit?: number;
   kind?: TransactionCategoryKind;

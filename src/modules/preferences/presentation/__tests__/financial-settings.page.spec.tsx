@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { InternalAxiosRequestConfig } from 'axios';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { httpClient } from '@/core/http/http-client';
 import i18n from '@/core/i18n/i18n.config';
 import { AppRoutes } from '@/core/router/app-routes';
@@ -15,7 +15,13 @@ import {
   type StubResponse,
   stubHttpRoutes,
 } from '@/test/http-stub';
+import { createMatchMedia } from '@/test/match-media';
 import { renderRoute } from '@/test/render-route';
+import {
+  columnHeader,
+  expectHeaderSortCycle,
+  expectSortableHeaders,
+} from '@/test/list-sorting';
 import {
   type DashboardCard,
   dashboardCardSchema,
@@ -87,6 +93,7 @@ const renderSettings = (
     string,
     StubResponse | ((config: InternalAxiosRequestConfig) => StubResponse)
   > = {},
+  path: string = AppRoutes.FINANCIAL_SETTINGS,
 ) => {
   const requests = stubHttpRoutes(httpClient, {
     'GET /auth/csrf': csrfResponse('csrf-token'),
@@ -97,7 +104,7 @@ const renderSettings = (
     'GET /transaction-categories': listPage([food, pets]),
     ...routes,
   });
-  const rendered = renderRoute(AppRoutes.FINANCIAL_SETTINGS);
+  const rendered = renderRoute(path);
   const sent = (key: string) =>
     requests.filter((request) => requestKey(request) === key);
 
@@ -128,6 +135,22 @@ const findRow = (uuid: string) =>
 
     return row;
   });
+
+const findDashboardCardColumns = async () =>
+  Promise.all(
+    dashboardCardSchema.options.map(async (card) => {
+      const group = await screen.findByRole('radiogroup', {
+        name: i18n.t(dashboardCardTitles[card]),
+      });
+      const column = group.closest<HTMLElement>('.ant-col');
+
+      if (!column) {
+        throw new Error('Column not found');
+      }
+
+      return column;
+    }),
+  );
 
 describe('FinancialSettingsPage', () => {
   it('saves a preference as soon as it changes', async () => {
@@ -203,6 +226,66 @@ describe('FinancialSettingsPage', () => {
       expectSelected(option(budget, 'hidden'), true);
     });
     expectSelected(option(accounts, 'hidden'), true);
+  });
+
+  it('sorts transaction categories on the server', async () => {
+    const { router, sent } = renderSettings(
+      {},
+      `${AppRoutes.FINANCIAL_SETTINGS}?page=2&kind=INCOME`,
+    );
+    await findRow(food.uuid);
+
+    await expectHeaderSortCycle(
+      columnHeader(i18n.t('transactionCategories.fields.scope')),
+      () => sent('GET /transaction-categories').at(-1)?.params,
+      'scope',
+    );
+    expect(sent('GET /transaction-categories').at(-1)?.params).toEqual({
+      page: 1,
+      limit: 20,
+      kind: 'INCOME',
+      status: 'ACTIVE',
+    });
+    expect(router.state.location.search).toBe('?kind=INCOME');
+    expectSortableHeaders([
+      i18n.t('transactionCategories.fields.name'),
+      i18n.t('transactionCategories.fields.status'),
+    ]);
+  });
+
+  it('places the dashboard card options side by side on a wide screen', async () => {
+    renderSettings();
+
+    const columns = await findDashboardCardColumns();
+
+    expect(columns).toHaveLength(dashboardCardSchema.options.length);
+    columns.forEach((column, index) => {
+      expect(column).toHaveClass('ant-col-md-12');
+      expect(column.style.paddingInline).toBe('24px');
+      expect(column.style.borderInlineStart !== '').toBe(index % 2 === 1);
+    });
+  });
+
+  describe('on a narrow screen', () => {
+    beforeEach(() => {
+      vi.spyOn(window, 'matchMedia').mockImplementation(createMatchMedia(375));
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('stacks the dashboard card options in one full-width column', async () => {
+      renderSettings();
+
+      const columns = await findDashboardCardColumns();
+
+      for (const column of columns) {
+        expect(column).toHaveClass('ant-col-xs-24');
+        expect(column.style.paddingInline).toBe('');
+        expect(column.style.borderInlineStart).toBe('');
+      }
+    });
   });
 
   it('lists expense categories by default and keeps global ones read-only', async () => {

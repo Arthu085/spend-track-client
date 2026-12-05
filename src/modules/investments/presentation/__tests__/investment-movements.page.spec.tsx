@@ -10,6 +10,11 @@ import {
 } from '@/modules/credit-cards/presentation/__tests__/credit-card-test-support';
 import { formatMoney } from '@/shared/money/money';
 import { requestBody } from '@/test/http-stub';
+import {
+  columnHeader,
+  expectHeaderSortCycle,
+  expectSortableHeaders,
+} from '@/test/list-sorting';
 import { buildInvestment, buildInvestmentMovement } from './investment-fixture';
 
 const investment = buildInvestment();
@@ -47,6 +52,26 @@ const renderMovements = (routes = {}) =>
   });
 
 describe('InvestmentMovementsPage', () => {
+  it('sorts the movements on the server', async () => {
+    const { router, sent } = renderWithRoutes(
+      `${investmentMovementsPath(investment.uuid)}?page=2`,
+      { [`GET ${movementsPath}`]: listPage([contribution]) },
+    );
+    await findRow(contribution.uuid);
+
+    await expectHeaderSortCycle(
+      columnHeader(i18n.t('investments.fields.amount')),
+      () => sent(`GET ${movementsPath}`).at(-1)?.params,
+      'amount',
+    );
+    expect(router.state.location.search).toBe('');
+    expectSortableHeaders([
+      i18n.t('investments.fields.date'),
+      i18n.t('investments.fields.movementType'),
+      i18n.t('investments.fields.state'),
+    ]);
+  });
+
   it('tags a contribution with its kind but not a withdrawal', async () => {
     renderMovements({
       [`GET ${movementsPath}`]: listPage([

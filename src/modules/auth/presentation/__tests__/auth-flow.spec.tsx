@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { getAdapter } from 'axios';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { appVersion } from '@/core/config/app-version';
 import { env } from '@/core/config/env.config';
 import { httpClient } from '@/core/http/http-client';
 import i18n from '@/core/i18n/i18n.config';
@@ -102,6 +103,18 @@ describe('authentication guards', () => {
       expect(document.querySelector('.ant-card')).toBeInTheDocument();
     },
   );
+
+  it('shows the application version on authentication pages', async () => {
+    stubHttpRoutes(httpClient, signedOutRoutes);
+
+    renderRoute(AppRoutes.LOGIN);
+
+    expect(
+      await screen.findByText(
+        i18n.t('layout.version', { version: appVersion }),
+      ),
+    ).toBeInTheDocument();
+  });
 
   it('sends a visitor without a session to the login page', async () => {
     stubHttpRoutes(httpClient, signedOutRoutes);

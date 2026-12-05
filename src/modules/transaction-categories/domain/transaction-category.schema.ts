@@ -5,6 +5,12 @@ export const transactionCategoryKindSchema = z.enum(['EXPENSE', 'INCOME']);
 
 export const transactionCategoryScopeSchema = z.enum(['GLOBAL', 'PERSONAL']);
 
+export const transactionCategorySortBySchema = z.enum([
+  'name',
+  'scope',
+  'status',
+]);
+
 export const transactionCategorySchema = z.object({
   uuid: z.string(),
   name: z.string(),

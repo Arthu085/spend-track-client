@@ -42,6 +42,13 @@ export const savingStrategySchema = z.object({
   additionalContributionLabel: z.string(),
 });
 
+export const recurrenceSortBySchema = z.enum([
+  'description',
+  'type',
+  'amount',
+  'state',
+]);
+
 export const recurrenceSchema = z.object({
   uuid: z.string(),
   type: recurrenceTypeSchema,

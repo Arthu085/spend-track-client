@@ -160,7 +160,8 @@ The `auth` module mirrors the API's cookie session; the browser never sees a tok
   login lands on the home page. Both show a full-page loader while the session loads; the guest guard resolves before
   mounting the authentication card, so the card does not resize around that loader.
 - **Pages:** login, forgot-password, and reset-password (`/reset-password?token=...`, the API's
-  default `MAIL_RESET_PASSWORD_PATH`) render inside `AuthLayout`. Reset-password works with or
+  default `MAIL_RESET_PASSWORD_PATH`) render inside `AuthLayout`, which shows the application
+  version below the card. Reset-password works with or
   without a session. There is no self-registration. A failed submit on any of these pages, and on
   the email confirmation pages below, opens the error dialog; a rejected reset link's dialog links
   to forgot-password.
@@ -202,9 +203,9 @@ allowed. Role management is described under
 [Roles](#roles).
 
 `MainLayout` (`src/core/layout/main.layout.tsx`, with header parts in `header/` and sidebar parts in `sidebar/`) wraps every signed-in page: a side menu whose title links home
-and whose bottom holds the theme toggle (see [Theme](#theme)) and a sign-out button, and a header with a sidebar toggle, the language switcher, and a user menu (opened from the user's
+and whose bottom holds the theme toggle (see [Theme](#theme)), a sign-out button, and the application version (see [Application version](#application-version)), and a header with a sidebar toggle, the language switcher, and a user menu (opened from the user's
 name) that links to the account page and signs out. `MainLayout` only composes `MainSidebar` (side menu or drawer, rendering
-`SidebarNavigation`, `SidebarThemeToggle`, and `SidebarLogoutButton`) and `MainHeader` (sidebar toggle, language switcher,
+`SidebarNavigation`, `SidebarSectionsToggle`, `SidebarThemeToggle`, and `SidebarLogoutButton`) and `MainHeader` (sidebar toggle, language switcher,
 and `UserMenu`), and holds the sidebar state both share. The toggle collapses the side menu into an
 icon-only rail (the full logo becomes the wallet symbol) and expands it again. Hovering an entry shows its
 full name: a tooltip in the rail and the link `title` in the expanded menu, where long names are cut. The side menu starts expanded,
@@ -222,7 +223,8 @@ investments and financial settings pages. Administration lists the ability-filte
 user has it, and while abilities load, only entries without one are shown; a section with no visible
 entry is hidden. In the expanded menu each section is a collapsible submenu: clicking its title
 shows or hides its entries, several sections can be open at once, and the section holding the
-current page opens whenever that page changes. The collapsed rail shows every entry's icon and
+current page opens whenever that page changes. A button beside the logo expands every section
+at once, or collapses them all when every section is already open. The collapsed rail shows every entry's icon and
 separates sections with dividers. In the collapsed rail the bottom buttons show only their icons, with tooltips. The menu scrolls
 vertically between the fixed title and bottom buttons when
 its entries do not fit.
@@ -455,7 +457,9 @@ returns to the first page. Rows show the date (with an overdue tag for planned i
 description and notes (with a recurring tag for occurrences of a recurrence), type, category,
 accounts (`source → destination` for transfers), state with its effective date, and the amount,
 negative for expenses. `GET /transactions` also accepts a `recurrenceUuid` filter, which the
-client types but does not expose as a page filter.
+client types but does not expose as a page filter. Every column but the actions supports optional
+server sorting (`date`, `description`, `type`, `category`, `account`, `state`, `amount`); the
+accounts column sorts by the source account's name and the category column by its stored name.
 
 - **Form:** one `FormModal` creates and edits. The type (income, expense, or transfer) is fixed after
   creation and decides the fields: income and expenses need a category of the same kind, transfers
@@ -484,7 +488,9 @@ client types but does not expose as a page filter.
 
 `/accounts` lists the user's accounts with their type, current balance, opening balance and date,
 and the default flag. Like the users list, it is a `PaginatedTable` with page and size in the URL,
-filtered by status through `ListFiltersForm` with `RecordStatusSelect` (active by default). Deleting
+filtered by status through `ListFiltersForm` with `RecordStatusSelect` (active by default). The
+name, type, opening balance, and status columns support optional server sorting; the computed
+current balance does not. Deleting
 the last row of a page returns to the previous page. A form modal creates and edits
 accounts; marking one as default clears the previous default on the API. The status switch
 deactivates or reactivates an account (deactivating also clears its default flag), and delete asks
@@ -501,7 +507,8 @@ purchases are not transactions: they never change an account balance until an in
 
 - **Cards:** `/credit-cards` is a `PaginatedTable` filtered by status (active by default) with the
   billing cycle (closing and due days), limit, amount due, available limit, and any credit carried
-  over. A form modal creates and edits cards; marking one as default clears the previous default on
+  over. The name, limit, and status columns support optional server sorting; the computed amount
+  due and available limit do not. A form modal creates and edits cards; marking one as default clears the previous default on
   the API. The status switch archives or reactivates a card (archived cards keep their history and
   can still be paid but take no new purchases), and delete asks for confirmation; the API refuses
   to delete a card with purchases or invoice payments, canceled ones included (`409`). Archiving a
@@ -510,7 +517,8 @@ purchases are not transactions: they never change an account balance until an in
   and payments never change.
 - **Invoices:** `/credit-cards/:uuid/invoices` lists a card's invoices, newest first, with the
   reference month, closing and due dates, total, paid and due amounts, and status (open, closed,
-  overdue, or paid). The invoice detail modal shows the totals (including credit from the previous
+  overdue, or paid). Invoices have no column sorting: the API computes them from the ledger in
+  memory. The invoice detail modal shows the totals (including credit from the previous
   invoice and credit carried to the next), the charges with their installment number, refunds, and
   payments. **Pay invoice** asks for an active account (the default one first), the amount (the
   amount due by default; partial payments are allowed, and the API rejects more than the amount
@@ -524,6 +532,8 @@ purchases are not transactions: they never change an account balance until an in
   balance.
 - **Purchases:** `/credit-card-purchases` lists the purchases of one month by purchase date, with
   the month in the URL like the transactions page, filtered by card, category, and description.
+  The date, description, card, category, and amount columns support optional server sorting
+  (`purchaseDate`, `description`, `card`, `category`, `amount`); card and category sort by name.
   Each row expands to its installments (date, invoice month, amount) and refunds. The form creates
   a purchase on an active card (the default one first) with an expense category, amount, date, and
   1–48 installments; the API splits the amount and puts each installment on a consecutive invoice.
@@ -542,9 +552,11 @@ generate up to 12 months ahead. Occurrences are never paid or received on their 
 confirmed when it happens, and completed or canceled occurrences are history that no recurrence
 operation changes.
 
-- **List:** `/recurrences` is a `PaginatedTable` filtered by state (active, paused, ended), type,
-  and description, all kept in the URL, with the type, frequency and start and end dates, next
-  occurrence, target (account or card), category, state, and amount, negative for expenses.
+- **List:** `/recurrences` is a `PaginatedTable` filtered by state (active, paused, ended; active
+  by default), type, and description, all kept in the URL, with the type, frequency and start and
+  end dates, next occurrence, target (account or card), category, state, and amount, negative for
+  expenses. The description, type, state, and amount columns support optional server sorting; the
+  computed next occurrence does not.
 - **Create:** the form takes the type (income or expense), the target (an account, or a card for
   expenses only), description, amount, frequency (weekly, monthly, yearly), start date, optional
   end date (on or after the start date), a category of the same kind, and notes. Selects offer
@@ -614,7 +626,9 @@ API derives from its movements: contributions minus withdrawals plus valuation a
 
 - **List:** `/investments` is a `PaginatedTable` filtered by type and status (active by default)
   showing each investment's value and, when it has a target, a progress bar with what is left. The
-  bar stops at 100% while the label shows the real percentage.
+  bar stops at 100% while the label shows the real percentage. The name, type, and status columns
+  support optional server sorting; the type follows the API's stored order (investment, reserve,
+  goal), and the computed value and progress do not sort.
 - **Edit:** a form modal creates or edits the name, type, and target; a cleared target is sent as
   `null`. The status switch archives or restores an investment, and delete works only while it has
   no movements and no active or paused recurrence (the API explains otherwise and asks the user to
@@ -636,7 +650,8 @@ API derives from its movements: contributions minus withdrawals plus valuation a
 - **Update value:** a form modal posts `POST /investments/:uuid/valuations` with the new market value;
   only the investment changes, never an account balance.
 - **History:** `/investments/:uuid/movements` lists every movement, newest first, with the signed
-  amount, account, and state. A planned movement can be confirmed and any movement not yet canceled
+  amount, account, and state. The date, type, amount, and state columns support optional server
+  sorting, kept in the URL like the other listings. A planned movement can be confirmed and any movement not yet canceled
   can be canceled; movements are never edited or deleted, so the history stays traceable. An
   archived investment accepts no new movements but keeps its history, and its planned movements can
   still be confirmed or canceled here.
@@ -647,11 +662,14 @@ API derives from its movements: contributions minus withdrawals plus valuation a
 
 `/settings` saves the spending perspective (purchase date or invoice month), the dashboard's
 default month (current or next), and, for each dashboard card in turn, whether it opens visible or
-hidden (collapsed to its title) as soon as they change. Changing one card sends the whole
+hidden (collapsed to its title) as soon as they change. Each card's name sits beside its visible or
+hidden options; the cards stack in one column on small screens and fill two columns side by side from
+the `md` breakpoint (three from `xxl`), separated by vertical dividers, so the options stay close to their names. Changing one card sends the whole
 `collapsedDashboardCards` list, which replaces the saved one. Its transaction categories panel is a `PaginatedTable`
 filtered by kind and status with the shared list filters (expense and active by default), with
 filters, page, and size kept in the URL. Categories follow the API order (stored name), so global
-names translated into another language may not be alphabetical. Global
+names translated into another language may not be alphabetical. The name, scope, and status columns
+support optional server sorting; ascending scope lists global categories first. Global
 categories are seeded by the API, translated, and read-only; personal categories can be created with
 a name, kind, and color, renamed or recolored (the kind is fixed), deactivated, and deleted after
 confirmation. The color picker offers preset swatches and starts from `DEFAULT_TRANSACTION_CATEGORY_COLOR`
@@ -827,6 +845,14 @@ transparent SVG assets in `public/logo.svg` and `public/logo-icon.svg` have dark
 follows `useThemeMode()` and uses `VITE_APP_NAME` as the accessible image name. The artwork is fixed
 to Spend Track; the environment name does not change the SVG wordmark. `VITE_APP_MARK` supplies the
 installed PWA's short name.
+
+### Application version
+
+`appVersion` (`src/core/config/app-version.ts`) is the `version` field of `package.json`, which Vite
+injects at build time as `__APP_VERSION__` (declared in `src/core/config/build-constants.d.ts`).
+`AppVersion` (`src/core/layout/app-version.tsx`) shows it to every visitor below the
+`AuthLayout` card and to every signed-in user at the bottom of the expanded `MainLayout` sidebar and
+the navigation drawer; the collapsed rail hides it. Bump `package.json` to change the shown version.
 
 ### Progressive web app
 

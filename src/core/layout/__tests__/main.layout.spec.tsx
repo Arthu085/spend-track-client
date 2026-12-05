@@ -6,6 +6,7 @@ import {
   within,
 } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { appVersion } from '@/core/config/app-version';
 import { env } from '@/core/config/env.config';
 import { httpClient } from '@/core/http/http-client';
 import i18n from '@/core/i18n/i18n.config';
@@ -126,6 +127,69 @@ describe('MainLayout', () => {
       'href',
       AppRoutes.USERS,
     );
+  });
+
+  it('expands and collapses every section at once', async () => {
+    stubHttpRoutes(httpClient, signedInRoutes);
+
+    renderRoute(AppRoutes.HOME);
+
+    await sidebarToggle();
+    const general = await sectionButton(i18n.t('navigationSections.general'));
+    const administration = await sectionButton(
+      i18n.t('navigationSections.administration'),
+    );
+    expect(general).toHaveAttribute('aria-expanded', 'true');
+    expect(administration).toHaveAttribute('aria-expanded', 'false');
+
+    fireEvent.click(
+      screen.getByRole('button', { name: i18n.t('layout.expandAllSections') }),
+    );
+
+    expect(general).toHaveAttribute('aria-expanded', 'true');
+    expect(administration).toHaveAttribute('aria-expanded', 'true');
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: i18n.t('layout.collapseAllSections'),
+      }),
+    );
+
+    expect(general).toHaveAttribute('aria-expanded', 'false');
+    expect(administration).toHaveAttribute('aria-expanded', 'false');
+    expect(
+      screen.getByRole('button', { name: i18n.t('layout.expandAllSections') }),
+    ).toBeInTheDocument();
+  });
+
+  it('hides the sections toggle when the sidebar is collapsed', async () => {
+    localStorage.setItem(SIDEBAR_COLLAPSED_STORAGE_KEY, 'true');
+    stubHttpRoutes(httpClient, signedInRoutes);
+
+    renderRoute(AppRoutes.HOME);
+
+    await sidebarToggle();
+    expect(
+      screen.queryByRole('button', {
+        name: i18n.t('layout.expandAllSections'),
+      }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows the application version at the bottom of the expanded sidebar', async () => {
+    stubHttpRoutes(httpClient, signedInRoutes);
+
+    renderRoute(AppRoutes.HOME);
+
+    const version = i18n.t('layout.version', { version: appVersion });
+    const toggle = await sidebarToggle();
+    expect(
+      within(screen.getByRole('complementary')).getByText(version),
+    ).toBeInTheDocument();
+
+    fireEvent.click(toggle);
+
+    expect(screen.queryByText(version)).not.toBeInTheDocument();
   });
 
   it('shows the full page name when hovering an expanded sidebar link', async () => {

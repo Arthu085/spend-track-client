@@ -2,10 +2,12 @@ import { Flex, Menu, type MenuProps, theme } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router';
 import { BrandLogo } from '@/core/branding/brand-logo';
+import { AppVersion } from '@/core/layout/app-version';
 import { AppRoutes } from '@/core/router/app-routes';
 import { useAbilities } from '@/modules/authorization/infra/abilities.queries';
 import { navigationSections, visibleNavigationSections } from './navigation';
 import { SidebarLogoutButton } from './sidebar-logout-button';
+import { SidebarSectionsToggle } from './sidebar-sections-toggle';
 import { SidebarThemeToggle } from './sidebar-theme-toggle';
 import { useOpenSections } from './use-open-sections';
 
@@ -30,6 +32,8 @@ export const SidebarNavigation = ({
     items.some(({ path }) => path === pathname),
   )?.labelKey;
   const { openKeys, setOpenKeys } = useOpenSections(activeSectionKey);
+  const sectionKeys = sections.map(({ labelKey }) => labelKey);
+  const allSectionsOpen = sectionKeys.every((key) => openKeys.includes(key));
 
   const menuItems = sections.flatMap<MenuItem>(({ labelKey, items }, index) => {
     const children = items.map(({ path, labelKey, icon: Icon }) => ({
@@ -55,18 +59,30 @@ export const SidebarNavigation = ({
     <Flex vertical style={{ height: '100%' }}>
       <Flex
         align="center"
-        justify={collapsed ? 'center' : 'flex-start'}
+        justify={collapsed ? 'center' : 'space-between'}
+        gap={token.paddingXS}
         style={{
           height: 64,
           flexShrink: 0,
-          paddingInline: collapsed ? 0 : 24,
+          paddingInlineStart: collapsed ? 0 : 24,
+          paddingInlineEnd: collapsed ? 0 : token.paddingSM,
           overflow: 'hidden',
           whiteSpace: 'nowrap',
         }}
       >
-        <Link to={AppRoutes.DASHBOARD} onClick={onNavigate}>
+        <Link
+          to={AppRoutes.DASHBOARD}
+          onClick={onNavigate}
+          style={{ minWidth: 0, overflow: 'hidden' }}
+        >
           <BrandLogo compact={collapsed} />
         </Link>
+        {collapsed ? null : (
+          <SidebarSectionsToggle
+            allOpen={allSectionsOpen}
+            onToggle={() => setOpenKeys(allSectionsOpen ? [] : sectionKeys)}
+          />
+        )}
       </Flex>
       <nav
         className="sidebar-navigation"
@@ -93,6 +109,11 @@ export const SidebarNavigation = ({
       >
         <SidebarThemeToggle collapsed={collapsed} />
         <SidebarLogoutButton collapsed={collapsed} />
+        {collapsed ? null : (
+          <Flex justify="center">
+            <AppVersion />
+          </Flex>
+        )}
       </Flex>
     </Flex>
   );

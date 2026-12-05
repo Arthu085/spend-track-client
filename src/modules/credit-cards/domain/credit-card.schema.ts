@@ -19,6 +19,8 @@ export const creditCardRefSchema = z.object({
   status: recordStatusSchema,
 });
 
+export const creditCardSortBySchema = z.enum(['name', 'creditLimit', 'status']);
+
 export const creditCardSchema = z.object({
   uuid: z.string(),
   name: z.string(),
@@ -113,6 +115,14 @@ export const creditCardPurchaseRefundSchema = z.object({
   date: z.iso.date(),
   invoice: creditCardInvoiceRefSchema,
 });
+
+export const creditCardPurchaseSortBySchema = z.enum([
+  'purchaseDate',
+  'description',
+  'card',
+  'category',
+  'amount',
+]);
 
 export const creditCardPurchaseSchema = z.object({
   uuid: z.string(),

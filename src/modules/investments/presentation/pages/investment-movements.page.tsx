@@ -19,8 +19,12 @@ import { formatDateOnly } from '@/shared/date/date-only';
 import { useFeedbackModal } from '@/shared/feedback/use-feedback-modal';
 import { PaginatedTable } from '@/shared/list/paginated-table';
 import { useListParams } from '@/shared/list/use-list-params';
+import { useListSorting } from '@/shared/list/use-list-sorting';
 import { MoneyText } from '@/shared/money/money-text';
-import type { InvestmentMovement } from '../../domain/investment.schema';
+import {
+  type InvestmentMovement,
+  investmentMovementSortBySchema,
+} from '../../domain/investment.schema';
 import {
   useInvestmentMovements,
   useUpdateInvestmentMovementState,
@@ -48,8 +52,13 @@ export const InvestmentMovementsPage = () => {
   const { showError } = useFeedbackModal();
   const { uuid = '' } = useParams();
   const listParams = useListParams(noFilters);
+  const listSorting = useListSorting(investmentMovementSortBySchema);
   const { page, limit } = listParams;
-  const movementsQuery = useInvestmentMovements(uuid, { page, limit });
+  const movementsQuery = useInvestmentMovements(uuid, {
+    page,
+    limit,
+    ...listSorting.sorting,
+  });
   const stateMutation = useUpdateInvestmentMovementState();
 
   const changeState = (
@@ -66,11 +75,13 @@ export const InvestmentMovementsPage = () => {
     {
       title: t('investments.fields.date'),
       dataIndex: 'date',
+      ...listSorting.columnSorting('date'),
       render: (_, { date }) => formatDateOnly(date, i18n.language),
     },
     {
       title: t('investments.fields.movementType'),
       dataIndex: 'typeLabel',
+      ...listSorting.columnSorting('type'),
       render: (
         _,
         { type, typeLabel, contributionKind, contributionKindLabel },
@@ -93,6 +104,7 @@ export const InvestmentMovementsPage = () => {
     {
       title: t('investments.fields.amount'),
       dataIndex: 'amount',
+      ...listSorting.columnSorting('amount'),
       align: 'right',
       render: (_, movement) => (
         <MoneyText
@@ -104,6 +116,7 @@ export const InvestmentMovementsPage = () => {
     {
       title: t('investments.fields.state'),
       dataIndex: 'state',
+      ...listSorting.columnSorting('state'),
       render: (_, { state, stateLabel }) => (
         <Tag color={stateColors[state]}>{stateLabel}</Tag>
       ),
@@ -172,6 +185,11 @@ export const InvestmentMovementsPage = () => {
         listParams={listParams}
         rowKey="uuid"
         columns={columns}
+        onChange={(_pagination, _filters, sorter, extra) => {
+          if (extra.action === 'sort' && !Array.isArray(sorter)) {
+            listSorting.setSorting(sorter.columnKey, sorter.order);
+          }
+        }}
         locale={{ emptyText: t('investments.movements.empty') }}
       />
     </Flex>

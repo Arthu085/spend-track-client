@@ -20,6 +20,11 @@ import { buildCreditCard } from '@/test/credit-card-fixture';
 import { findDialog } from '@/test/find-dialog';
 import { requestBody } from '@/test/http-stub';
 import {
+  columnHeader,
+  expectHeaderSortCycle,
+  expectSortableHeaders,
+} from '@/test/list-sorting';
+import {
   buildRecurrence,
   buildRecurrenceOccurrence,
 } from '@/test/recurrence-fixture';
@@ -105,7 +110,51 @@ describe('RecurrencesPage', () => {
         }),
       ),
     ).toBeInTheDocument();
-    expect(sent('GET /recurrences')[0].params).toEqual({ page: 1, limit: 20 });
+    expect(sent('GET /recurrences')[0].params).toEqual({
+      page: 1,
+      limit: 20,
+      state: 'ACTIVE',
+    });
+  });
+
+  it('lists active recurrences by default and keeps the state filter required', async () => {
+    const { router, sent } = renderRecurrences();
+
+    await findRow(netflix.uuid);
+    const search = screen.getByRole('search');
+    expect(
+      within(search).getByTitle(i18n.t('recurrences.states.ACTIVE')),
+    ).toBeInTheDocument();
+    expect(search.querySelector('.ant-select-clear')).toBeNull();
+
+    fireEvent.mouseDown(
+      within(search).getByLabelText(i18n.t('recurrences.fields.state')),
+    );
+    fireEvent.click(
+      await screen.findByTitle(i18n.t('recurrences.states.PAUSED')),
+    );
+
+    await waitFor(() => {
+      expect(router.state.location.search).toBe('?state=PAUSED');
+    });
+    await waitFor(() => {
+      expect(sent('GET /recurrences').at(-1)?.params).toEqual({
+        page: 1,
+        limit: 20,
+        state: 'PAUSED',
+      });
+    });
+
+    fireEvent.click(
+      screen.getByRole('button', { name: i18n.t('list.filters.clear') }),
+    );
+
+    await waitFor(() => {
+      expect(router.state.location.search).toBe('');
+    });
+    expect(
+      within(search).getByTitle(i18n.t('recurrences.states.ACTIVE')),
+    ).toBeInTheDocument();
   });
 
   it('creates a monthly card charge on the default card', async () => {
@@ -930,5 +979,33 @@ describe('RecurrencesPage', () => {
     expect(
       requestBody(sent(`PUT /recurrences/${netflix.uuid}/state`)[0]),
     ).toEqual({ state: 'PAUSED' });
+  });
+
+  it('sorts recurrences on the server while keeping the filters', async () => {
+    const { router, sent } = renderWithRoutes(
+      `${AppRoutes.RECURRENCES}?page=2&type=EXPENSE`,
+      {
+        'GET /credit-cards': listPage([visa]),
+        'GET /recurrences': listPage([netflix, rent]),
+      },
+    );
+    await findRow(netflix.uuid);
+
+    await expectHeaderSortCycle(
+      columnHeader(i18n.t('recurrences.fields.amount')),
+      () => sent('GET /recurrences').at(-1)?.params,
+      'amount',
+    );
+    expect(sent('GET /recurrences').at(-1)?.params).toMatchObject({
+      page: 1,
+      type: 'EXPENSE',
+    });
+    expect(router.state.location.search).toContain('type=EXPENSE');
+    expect(router.state.location.search).not.toContain('page=');
+    expectSortableHeaders([
+      i18n.t('recurrences.fields.description'),
+      i18n.t('recurrences.fields.type'),
+      i18n.t('recurrences.fields.state'),
+    ]);
   });
 });

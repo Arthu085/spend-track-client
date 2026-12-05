@@ -23,8 +23,14 @@ import { formatDateOnly, todayDateOnly } from '@/shared/date/date-only';
 import { useFeedbackModal } from '@/shared/feedback/use-feedback-modal';
 import { PaginatedTable } from '@/shared/list/paginated-table';
 import type { ListParams } from '@/shared/list/use-list-params';
+import type { ListSorting } from '@/shared/list/use-list-sorting';
+import type { z } from 'zod';
 import type { transactionFiltersShape } from '../../domain/transaction-form.schemas';
-import { isOverdue, type Transaction } from '../../domain/transaction.schema';
+import {
+  isOverdue,
+  type Transaction,
+  type transactionSortBySchema,
+} from '../../domain/transaction.schema';
 import {
   useDeleteTransaction,
   useUpdateTransactionState,
@@ -35,6 +41,7 @@ import { TransactionStateTag } from './transaction-state-tag';
 interface TransactionsTableProps {
   query: UseQueryResult<PaginatedResponse<Transaction>>;
   listParams: ListParams<typeof transactionFiltersShape>;
+  listSorting: ListSorting<z.infer<typeof transactionSortBySchema>>;
   onEdit: (transaction: Transaction) => void;
   onComplete: (transaction: Transaction) => void;
 }
@@ -42,6 +49,7 @@ interface TransactionsTableProps {
 export const TransactionsTable = ({
   query,
   listParams,
+  listSorting,
   onEdit,
   onComplete,
 }: TransactionsTableProps) => {
@@ -89,6 +97,7 @@ export const TransactionsTable = ({
     {
       title: t('transactions.fields.date'),
       dataIndex: 'date',
+      ...listSorting.columnSorting('date'),
       render: (_, transaction) => (
         <Space size="small" wrap>
           {formatDate(transaction.date)}
@@ -101,6 +110,7 @@ export const TransactionsTable = ({
     {
       title: t('transactions.fields.description'),
       dataIndex: 'description',
+      ...listSorting.columnSorting('description'),
       render: (_, { description, notes, recurrence }) => (
         <Flex vertical>
           <Space size="small" wrap>
@@ -124,10 +134,12 @@ export const TransactionsTable = ({
     {
       title: t('transactions.fields.type'),
       dataIndex: 'typeLabel',
+      ...listSorting.columnSorting('type'),
     },
     {
       title: t('transactions.fields.category'),
       dataIndex: 'category',
+      ...listSorting.columnSorting('category'),
       render: (_, { category }) =>
         category && (
           <Badge color={category.color ?? undefined} text={category.name} />
@@ -136,6 +148,7 @@ export const TransactionsTable = ({
     {
       title: t('transactions.fields.account'),
       dataIndex: 'account',
+      ...listSorting.columnSorting('account'),
       render: (_, { account, destinationAccount }) =>
         destinationAccount
           ? t('transactions.transferRoute', {
@@ -147,6 +160,7 @@ export const TransactionsTable = ({
     {
       title: t('transactions.fields.state'),
       dataIndex: 'state',
+      ...listSorting.columnSorting('state'),
       render: (_, { state, stateLabel, completedOn }) => (
         <Flex vertical align="start">
           <TransactionStateTag state={state} stateLabel={stateLabel} />
@@ -163,6 +177,7 @@ export const TransactionsTable = ({
     {
       title: t('transactions.fields.amount'),
       dataIndex: 'amount',
+      ...listSorting.columnSorting('amount'),
       align: 'right',
       render: (_, transaction) => (
         <TransactionAmount transaction={transaction} />
@@ -250,6 +265,11 @@ export const TransactionsTable = ({
       listParams={listParams}
       rowKey="uuid"
       columns={columns}
+      onChange={(_pagination, _filters, sorter, extra) => {
+        if (extra.action === 'sort' && !Array.isArray(sorter)) {
+          listSorting.setSorting(sorter.columnKey, sorter.order);
+        }
+      }}
       locale={{ emptyText: t('transactions.empty') }}
     />
   );

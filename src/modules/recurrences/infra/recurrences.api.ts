@@ -1,3 +1,4 @@
+import type { z } from 'zod';
 import {
   type ApiResponse,
   type PaginatedResponse,
@@ -10,6 +11,7 @@ import {
   type InvestmentMovement,
   investmentMovementSchema,
 } from '@/modules/investments/domain/investment.schema';
+import type { ListSortParams } from '@/shared/list/use-list-sorting';
 import type {
   AdditionalContributionPayload,
   CreateRecurrencePayload,
@@ -23,9 +25,13 @@ import {
   type RecurrenceOccurrence,
   recurrenceOccurrenceSchema,
   recurrenceSchema,
+  recurrenceSortBySchema,
 } from '../domain/recurrence.schema';
 
-export interface RecurrenceListParams extends RecurrenceFilters {
+export interface RecurrenceListParams
+  extends
+    RecurrenceFilters,
+    ListSortParams<z.infer<typeof recurrenceSortBySchema>> {
   page?: number;
   limit?: number;
 }

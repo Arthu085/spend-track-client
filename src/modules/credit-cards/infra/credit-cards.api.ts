@@ -13,6 +13,7 @@ import {
   pendingOperationsSchema,
 } from '@/shared/domain/pending-operations.schema';
 import type { RecordStatus } from '@/shared/domain/record-status.schema';
+import type { ListSortParams } from '@/shared/list/use-list-sorting';
 import type {
   CreateCreditCardPurchasePayload,
   CreditCardPayload,
@@ -32,11 +33,15 @@ import {
   creditCardInvoiceSchema,
   creditCardPaymentSchema,
   creditCardPurchaseSchema,
+  creditCardPurchaseSortBySchema,
   creditCardRefundSchema,
   creditCardSchema,
+  creditCardSortBySchema,
 } from '../domain/credit-card.schema';
 
-export interface CreditCardListParams {
+export interface CreditCardListParams extends ListSortParams<
+  z.infer<typeof creditCardSortBySchema>
+> {
   page?: number;
   limit?: number;
   status?: RecordStatus;
@@ -47,7 +52,10 @@ export interface CreditCardInvoiceListParams {
   limit?: number;
 }
 
-export interface CreditCardPurchaseListParams extends CreditCardPurchaseFilters {
+export interface CreditCardPurchaseListParams
+  extends
+    CreditCardPurchaseFilters,
+    ListSortParams<z.infer<typeof creditCardPurchaseSortBySchema>> {
   page?: number;
   limit?: number;
   from?: string;
