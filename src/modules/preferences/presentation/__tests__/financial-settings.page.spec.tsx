@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { InternalAxiosRequestConfig } from 'axios';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { httpClient } from '@/core/http/http-client';
 import i18n from '@/core/i18n/i18n.config';
 import { AppRoutes } from '@/core/router/app-routes';
@@ -15,6 +15,7 @@ import {
   type StubResponse,
   stubHttpRoutes,
 } from '@/test/http-stub';
+import { createMatchMedia } from '@/test/match-media';
 import { renderRoute } from '@/test/render-route';
 import {
   type DashboardCard,
@@ -129,6 +130,22 @@ const findRow = (uuid: string) =>
     return row;
   });
 
+const findDashboardCardColumns = async () =>
+  Promise.all(
+    dashboardCardSchema.options.map(async (card) => {
+      const group = await screen.findByRole('radiogroup', {
+        name: i18n.t(dashboardCardTitles[card]),
+      });
+      const column = group.closest<HTMLElement>('.ant-col');
+
+      if (!column) {
+        throw new Error('Column not found');
+      }
+
+      return column;
+    }),
+  );
+
 describe('FinancialSettingsPage', () => {
   it('saves a preference as soon as it changes', async () => {
     const { sent } = renderSettings({
@@ -203,6 +220,39 @@ describe('FinancialSettingsPage', () => {
       expectSelected(option(budget, 'hidden'), true);
     });
     expectSelected(option(accounts, 'hidden'), true);
+  });
+
+  it('places the dashboard card options side by side on a wide screen', async () => {
+    renderSettings();
+
+    const columns = await findDashboardCardColumns();
+
+    expect(columns).toHaveLength(dashboardCardSchema.options.length);
+    for (const column of columns) {
+      expect(column).toHaveClass('ant-col-md-12');
+      expect(column.style.paddingInline).toBe('24px');
+    }
+  });
+
+  describe('on a narrow screen', () => {
+    beforeEach(() => {
+      vi.spyOn(window, 'matchMedia').mockImplementation(createMatchMedia(375));
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('stacks the dashboard card options in one full-width column', async () => {
+      renderSettings();
+
+      const columns = await findDashboardCardColumns();
+
+      for (const column of columns) {
+        expect(column).toHaveClass('ant-col-xs-24');
+        expect(column.style.paddingInline).toBe('');
+      }
+    });
   });
 
   it('lists expense categories by default and keeps global ones read-only', async () => {

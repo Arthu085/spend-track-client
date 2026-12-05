@@ -109,48 +109,53 @@ export const PreferencesPanel = () => {
               label={t('preferences.fields.collapsedDashboardCards')}
               style={{ marginBottom: 0 }}
             >
-              <Flex vertical gap="small">
+              <Row gutter={[{ md: 48 }, 8]}>
                 {dashboardCardSchema.options.map((card) => {
                   const title = t(dashboardCardTitles[card]);
 
                   return (
-                    <Flex
-                      key={card}
-                      justify="space-between"
-                      align="center"
-                      gap="small"
-                      wrap
-                    >
-                      <Typography.Text>{title}</Typography.Text>
-                      <Radio.Group
-                        aria-label={title}
-                        value={preferences.collapsedDashboardCards.includes(
-                          card,
-                        )}
-                        onChange={({ target }) =>
-                          save({
-                            collapsedDashboardCards: withCardCollapsed(
-                              preferences.collapsedDashboardCards,
-                              card,
-                              target.value === true,
-                            ),
-                          })
-                        }
-                        options={[
-                          {
-                            value: false,
-                            label: t('preferences.dashboardCardStates.visible'),
-                          },
-                          {
-                            value: true,
-                            label: t('preferences.dashboardCardStates.hidden'),
-                          },
-                        ]}
-                      />
-                    </Flex>
+                    <Col key={card} xs={24} md={12} xxl={8}>
+                      <Flex
+                        justify="space-between"
+                        align="center"
+                        gap="small"
+                        wrap
+                      >
+                        <Typography.Text>{title}</Typography.Text>
+                        <Radio.Group
+                          aria-label={title}
+                          value={preferences.collapsedDashboardCards.includes(
+                            card,
+                          )}
+                          onChange={({ target }) =>
+                            save({
+                              collapsedDashboardCards: withCardCollapsed(
+                                preferences.collapsedDashboardCards,
+                                card,
+                                target.value === true,
+                              ),
+                            })
+                          }
+                          options={[
+                            {
+                              value: false,
+                              label: t(
+                                'preferences.dashboardCardStates.visible',
+                              ),
+                            },
+                            {
+                              value: true,
+                              label: t(
+                                'preferences.dashboardCardStates.hidden',
+                              ),
+                            },
+                          ]}
+                        />
+                      </Flex>
+                    </Col>
                   );
                 })}
-              </Flex>
+              </Row>
             </Form.Item>
           </Form>
         </ConfigProvider>
