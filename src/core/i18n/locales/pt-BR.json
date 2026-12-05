@@ -898,7 +898,9 @@
   },
   "layout": {
     "navigation": "Menu de navegação",
-    "toggleSidebar": "Expandir ou recolher o menu lateral"
+    "toggleSidebar": "Expandir ou recolher o menu lateral",
+    "expandAllSections": "Expandir todas as seções",
+    "collapseAllSections": "Recolher todas as seções"
   },
   "navigation": {
     "home": "Início",

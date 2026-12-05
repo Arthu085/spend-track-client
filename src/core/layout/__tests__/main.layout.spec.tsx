@@ -128,6 +128,53 @@ describe('MainLayout', () => {
     );
   });
 
+  it('expands and collapses every section at once', async () => {
+    stubHttpRoutes(httpClient, signedInRoutes);
+
+    renderRoute(AppRoutes.HOME);
+
+    await sidebarToggle();
+    const general = await sectionButton(i18n.t('navigationSections.general'));
+    const administration = await sectionButton(
+      i18n.t('navigationSections.administration'),
+    );
+    expect(general).toHaveAttribute('aria-expanded', 'true');
+    expect(administration).toHaveAttribute('aria-expanded', 'false');
+
+    fireEvent.click(
+      screen.getByRole('button', { name: i18n.t('layout.expandAllSections') }),
+    );
+
+    expect(general).toHaveAttribute('aria-expanded', 'true');
+    expect(administration).toHaveAttribute('aria-expanded', 'true');
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: i18n.t('layout.collapseAllSections'),
+      }),
+    );
+
+    expect(general).toHaveAttribute('aria-expanded', 'false');
+    expect(administration).toHaveAttribute('aria-expanded', 'false');
+    expect(
+      screen.getByRole('button', { name: i18n.t('layout.expandAllSections') }),
+    ).toBeInTheDocument();
+  });
+
+  it('hides the sections toggle when the sidebar is collapsed', async () => {
+    localStorage.setItem(SIDEBAR_COLLAPSED_STORAGE_KEY, 'true');
+    stubHttpRoutes(httpClient, signedInRoutes);
+
+    renderRoute(AppRoutes.HOME);
+
+    await sidebarToggle();
+    expect(
+      screen.queryByRole('button', {
+        name: i18n.t('layout.expandAllSections'),
+      }),
+    ).not.toBeInTheDocument();
+  });
+
   it('shows the full page name when hovering an expanded sidebar link', async () => {
     stubHttpRoutes(httpClient, signedInRoutes);
 

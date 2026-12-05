@@ -204,7 +204,7 @@ allowed. Role management is described under
 `MainLayout` (`src/core/layout/main.layout.tsx`, with header parts in `header/` and sidebar parts in `sidebar/`) wraps every signed-in page: a side menu whose title links home
 and whose bottom holds the theme toggle (see [Theme](#theme)) and a sign-out button, and a header with a sidebar toggle, the language switcher, and a user menu (opened from the user's
 name) that links to the account page and signs out. `MainLayout` only composes `MainSidebar` (side menu or drawer, rendering
-`SidebarNavigation`, `SidebarThemeToggle`, and `SidebarLogoutButton`) and `MainHeader` (sidebar toggle, language switcher,
+`SidebarNavigation`, `SidebarSectionsToggle`, `SidebarThemeToggle`, and `SidebarLogoutButton`) and `MainHeader` (sidebar toggle, language switcher,
 and `UserMenu`), and holds the sidebar state both share. The toggle collapses the side menu into an
 icon-only rail (the full logo becomes the wallet symbol) and expands it again. Hovering an entry shows its
 full name: a tooltip in the rail and the link `title` in the expanded menu, where long names are cut. The side menu starts expanded,
@@ -222,7 +222,8 @@ investments and financial settings pages. Administration lists the ability-filte
 user has it, and while abilities load, only entries without one are shown; a section with no visible
 entry is hidden. In the expanded menu each section is a collapsible submenu: clicking its title
 shows or hides its entries, several sections can be open at once, and the section holding the
-current page opens whenever that page changes. The collapsed rail shows every entry's icon and
+current page opens whenever that page changes. A button beside the logo expands every section
+at once, or collapses them all when every section is already open. The collapsed rail shows every entry's icon and
 separates sections with dividers. In the collapsed rail the bottom buttons show only their icons, with tooltips. The menu scrolls
 vertically between the fixed title and bottom buttons when
 its entries do not fit.
