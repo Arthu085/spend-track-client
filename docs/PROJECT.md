@@ -649,7 +649,7 @@ API derives from its movements: contributions minus withdrawals plus valuation a
 default month (current or next), and, for each dashboard card in turn, whether it opens visible or
 hidden (collapsed to its title) as soon as they change. Each card's name sits beside its visible or
 hidden options; the cards stack in one column on small screens and fill two columns side by side from
-the `md` breakpoint (three from `xxl`), so the options stay close to their names. Changing one card sends the whole
+the `md` breakpoint (three from `xxl`), separated by vertical dividers, so the options stay close to their names. Changing one card sends the whole
 `collapsedDashboardCards` list, which replaces the saved one. Its transaction categories panel is a `PaginatedTable`
 filtered by kind and status with the shared list filters (expense and active by default), with
 filters, page, and size kept in the URL. Categories follow the API order (stored name), so global

@@ -6,6 +6,7 @@ import {
   Divider,
   Flex,
   Form,
+  Grid,
   Radio,
   Row,
   Skeleton,
@@ -37,9 +38,16 @@ const withCardCollapsed = (
     option === card ? collapsed : collapsedCards.includes(option),
   );
 
+const dashboardCardColumnCount = ({
+  md,
+  xxl,
+}: Partial<Record<'md' | 'xxl', boolean>>) => (xxl ? 3 : md ? 2 : 1);
+
 export const PreferencesPanel = () => {
   const { t } = useTranslation();
   const { token } = theme.useToken();
+  const columnCount = dashboardCardColumnCount(Grid.useBreakpoint());
+  const columnDivider = `${token.lineWidth}px ${token.lineType} ${token.colorSplit}`;
   const { showError } = useFeedbackModal();
   const { data: preferences, error } = usePreferences();
   const mutation = useUpdatePreferences();
@@ -110,11 +118,21 @@ export const PreferencesPanel = () => {
               style={{ marginBottom: 0 }}
             >
               <Row gutter={[{ md: 48 }, 8]}>
-                {dashboardCardSchema.options.map((card) => {
+                {dashboardCardSchema.options.map((card, index) => {
                   const title = t(dashboardCardTitles[card]);
 
                   return (
-                    <Col key={card} xs={24} md={12} xxl={8}>
+                    <Col
+                      key={card}
+                      xs={24}
+                      md={12}
+                      xxl={8}
+                      style={
+                        index % columnCount === 0
+                          ? undefined
+                          : { borderInlineStart: columnDivider }
+                      }
+                    >
                       <Flex
                         justify="space-between"
                         align="center"

@@ -228,10 +228,11 @@ describe('FinancialSettingsPage', () => {
     const columns = await findDashboardCardColumns();
 
     expect(columns).toHaveLength(dashboardCardSchema.options.length);
-    for (const column of columns) {
+    columns.forEach((column, index) => {
       expect(column).toHaveClass('ant-col-md-12');
       expect(column.style.paddingInline).toBe('24px');
-    }
+      expect(column.style.borderInlineStart !== '').toBe(index % 2 === 1);
+    });
   });
 
   describe('on a narrow screen', () => {
@@ -251,6 +252,7 @@ describe('FinancialSettingsPage', () => {
       for (const column of columns) {
         expect(column).toHaveClass('ant-col-xs-24');
         expect(column.style.paddingInline).toBe('');
+        expect(column.style.borderInlineStart).toBe('');
       }
     });
   });
