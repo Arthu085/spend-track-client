@@ -334,7 +334,9 @@ queries (account mutations also the investment queries) (category mutations also
 transaction and planned investment contribution or withdrawal dated up to the end of the month,
 overdue ones included, to the actual balance; the
 available balance subtracts what is still due on the invoices through the month and the planned recurring card
-charges expected on them (`creditCards.plannedDue`) from the projected one.
+charges expected on them (`creditCards.plannedDue`) from the projected one. When the user prefers isolated
+months (`availableBalanceMode` `MONTHLY`), a future month also subtracts `balances.carriedOver`, what earlier
+months leave, and the explanation below the available balance names that amount instead of the default one.
 
 Each card (the overview, income, expenses, net result, budget limits, upcoming, expenses by
 category, credit card invoices, investments, and balances by account) has a collapse button next to
@@ -423,7 +425,8 @@ Transaction indicators, each with its own empty state:
   remaining contributions (completed ones have already left it), the mandatory amount, the
   suggested additional amount (or the accepted one), the resulting total, and the retained balance,
   all taken from `investments.savingPlans` for the month. A shortfall is a clear alert and never lowers the mandatory target. A note says that all
-  card bills count against this account, because cards are not linked to accounts. Suggestions are
+  card bills count against this account, because cards are not linked to accounts. In an isolated future month,
+  another note names what earlier months leave on the account (`carriedOver`), which the surplus leaves out. Suggestions are
   shown per plan and never added: plans sharing an account get a warning that they draw on the same
   money until one is accepted. A row confirms a planned mandatory occurrence and records an
   additional contribution; nothing is created without that action. The modal prefills the suggestion,
@@ -661,7 +664,9 @@ API derives from its movements: contributions minus withdrawals plus valuation a
 ### Financial settings
 
 `/settings` saves the spending perspective (purchase date or invoice month), the dashboard's
-default month (current or next), and, for each dashboard card in turn, whether it opens visible or
+default month (current or next), the available balance of upcoming months (cumulative, carrying over
+what earlier months leave, or isolated month, counting only each month's own figures; the current
+month always starts from the real balance), and, for each dashboard card in turn, whether it opens visible or
 hidden (collapsed to its title) as soon as they change. Each card's name sits beside its visible or
 hidden options; the cards stack in one column on small screens and fill two columns side by side from
 the `md` breakpoint (three from `xxl`), separated by vertical dividers, so the options stay close to their names. Changing one card sends the whole

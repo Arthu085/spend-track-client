@@ -62,6 +62,8 @@ export const preferences: Preferences = {
   spendingPerspectiveLabel: 'Mês da fatura',
   defaultMonth: 'CURRENT',
   defaultMonthLabel: 'Mês atual',
+  availableBalanceMode: 'CUMULATIVE',
+  availableBalanceModeLabel: 'Acumulado',
   collapsedDashboardCards: [],
   updatedAt: null,
 };

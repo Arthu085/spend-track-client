@@ -61,6 +61,7 @@
       "projectedHint": "Saldo esperado no fim do mês, considerando o que está planejado.",
       "available": "Saldo disponível",
       "availableHint": "Saldo previsto menos o que falta pagar nas faturas e as cobranças previstas nelas.",
+      "availableMonthlyHint": "Só o que entra e sai neste mês, menos as faturas e cobranças previstas nelas. Não inclui {{amount}} acumulado dos meses anteriores.",
       "shortfall": "Faltam {{amount}}: o que está planejado e as obrigações de cartão até este mês superam o dinheiro esperado nas contas."
     },
     "accounts": {
@@ -175,6 +176,7 @@
       "retained": "Saldo mantido",
       "retainedMinimum": "Mínimo a manter: {{amount}}",
       "cardNote": "Todas as faturas de cartão ({{amount}}) contam contra {{account}}, pois cartões não são vinculados a contas. É uma estimativa conservadora.",
+      "carriedOverNote": "Só a sobra deste mês: não inclui {{amount}} acumulado em {{account}} nos meses anteriores.",
       "shortfall": "O aporte obrigatório está {{amount}} acima do que {{account}} pode ceder neste mês. A meta continua a mesma.",
       "overlap": "As sugestões em {{account}} usam o mesmo dinheiro, então se sobrepõem até uma ser aceita. Não as some.",
       "confirmOccurrence": "Confirmar {{amount}} de {{date}}",
@@ -849,11 +851,13 @@
     "fields": {
       "spendingPerspective": "Perspectiva de gastos",
       "defaultMonth": "Mês inicial do painel",
-      "collapsedDashboardCards": "Indicadores do painel"
+      "collapsedDashboardCards": "Indicadores do painel",
+      "availableBalanceMode": "Saldo disponível dos próximos meses"
     },
     "hints": {
       "spendingPerspective": "Define se os gastos no cartão contam pela data da compra ou pelo mês da fatura.",
-      "defaultMonth": "Mês exibido ao abrir o painel."
+      "defaultMonth": "Mês exibido ao abrir o painel.",
+      "availableBalanceMode": "Acumulado inclui o que sobra (ou falta) dos meses anteriores. Mês isolado considera só o que entra e sai em cada mês. O mês atual sempre parte do saldo real das contas."
     },
     "spendingPerspectives": {
       "PURCHASE_DATE": "Data da compra",
@@ -862,6 +866,10 @@
     "defaultMonths": {
       "CURRENT": "Mês atual",
       "NEXT": "Próximo mês"
+    },
+    "availableBalanceModes": {
+      "CUMULATIVE": "Acumulado",
+      "MONTHLY": "Mês isolado"
     },
     "dashboardCardStates": {
       "visible": "Visível",
