@@ -68,7 +68,7 @@ secrets.
 | --------------- | -------- | ------------------------------------------------------------------ |
 | `VITE_API_URL`  | Yes      | API origin without a path                                          |
 | `VITE_APP_NAME` | Yes      | Application name for the browser tab, accessible branding, and PWA |
-| `VITE_APP_MARK` | Yes      | Short name for the installed PWA                                   |
+| `VITE_APP_MARK` | Yes      | Short brand mark exposed as `appMark`; not used by the PWA         |
 
 `VITE_API_URL` must be an origin without any path, including `/api`, and without credentials, a
 query, or a fragment; the HTTP client appends `/api` itself. Trailing slashes are accepted and
