@@ -248,6 +248,20 @@ describe('Saving plans on the dashboard', () => {
     expect(sent(acceptPath(buildSavingPlan()))).toHaveLength(0);
   });
 
+  it('says what earlier months leave out of the surplus of an isolated month', async () => {
+    renderPlans([buildSavingPlan({ carriedOver: '-120.00' })]);
+    const group = await planGroup('Reserva mensal');
+
+    expect(
+      within(group).getByText(
+        i18n.t('dashboard.savingPlans.carriedOverNote', {
+          amount: money('-120.00'),
+          account: 'Nubank',
+        }),
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('reconciles the figures after the mandatory contribution is confirmed', async () => {
     renderPlans([
       buildSavingPlan({

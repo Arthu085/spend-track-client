@@ -47,6 +47,8 @@ const defaults: Preferences = {
   spendingPerspectiveLabel: 'Data da compra',
   defaultMonth: 'CURRENT',
   defaultMonthLabel: 'Mês atual',
+  availableBalanceMode: 'CUMULATIVE',
+  availableBalanceModeLabel: 'Acumulado',
   collapsedDashboardCards: [],
   updatedAt: null,
 };
@@ -180,6 +182,39 @@ describe('FinancialSettingsPage', () => {
     });
     await waitFor(() => {
       expectSelected(nextMonth, true);
+    });
+  });
+
+  it('saves the available balance mode', async () => {
+    const { sent } = renderSettings({
+      'PATCH /preferences': envelope(
+        {
+          ...defaults,
+          availableBalanceMode: 'MONTHLY',
+          availableBalanceModeLabel: 'Mês isolado',
+        },
+        'Preferências salvas',
+      ),
+    });
+
+    const monthly = await screen.findByRole('radio', {
+      name: i18n.t('preferences.availableBalanceModes.MONTHLY'),
+    });
+    expectSelected(
+      screen.getByRole('radio', {
+        name: i18n.t('preferences.availableBalanceModes.CUMULATIVE'),
+      }),
+      true,
+    );
+
+    fireEvent.click(monthly);
+
+    expect(await screen.findByText('Preferências salvas')).toBeInTheDocument();
+    expect(requestBody(sent('PATCH /preferences')[0])).toEqual({
+      availableBalanceMode: 'MONTHLY',
+    });
+    await waitFor(() => {
+      expectSelected(monthly, true);
     });
   });
 

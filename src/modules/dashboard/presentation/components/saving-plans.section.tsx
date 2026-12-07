@@ -14,7 +14,11 @@ import { AcceptAdditionalContributionModal } from '@/modules/recurrences/present
 import { OccurrenceFormModal } from '@/modules/recurrences/presentation/components/occurrence-form.modal';
 import { formatDateOnly } from '@/shared/date/date-only';
 import { useModalTarget } from '@/shared/forms/use-modal-target';
-import { formatMoney, isPositiveMoney } from '@/shared/money/money';
+import {
+  formatMoney,
+  isNegativeMoney,
+  isPositiveMoney,
+} from '@/shared/money/money';
 import { MoneyText } from '@/shared/money/money-text';
 import { DetailsLabel } from './details-collapse';
 
@@ -56,6 +60,7 @@ const SavingPlanCard = ({ plan, onConfirm, onAccept }: SavingPlanCardProps) => {
     shortfall,
     suggestedAdditional,
     cardObligations,
+    carriedOver,
     minimumRetainedBalance,
     canAcceptAdditional,
   } = plan;
@@ -142,6 +147,14 @@ const SavingPlanCard = ({ plan, onConfirm, onAccept }: SavingPlanCardProps) => {
           <Typography.Text type="secondary">
             {t('dashboard.savingPlans.cardNote', {
               amount: money(cardObligations),
+              account: account.name,
+            })}
+          </Typography.Text>
+        )}
+        {(isPositiveMoney(carriedOver) || isNegativeMoney(carriedOver)) && (
+          <Typography.Text type="secondary">
+            {t('dashboard.savingPlans.carriedOverNote', {
+              amount: money(carriedOver),
               account: account.name,
             })}
           </Typography.Text>
