@@ -843,8 +843,8 @@ coin on its clasp. The logo is the one colored element of the otherwise monochro
 transparent SVG assets in `public/logo.svg` and `public/logo-icon.svg` have dark-mode counterparts
 (`-white`) that turn the wallet and wordmark white and keep the card and coin colors; `BrandLogo`
 follows `useThemeMode()` and uses `VITE_APP_NAME` as the accessible image name. The artwork is fixed
-to Spend Track; the environment name does not change the SVG wordmark. `VITE_APP_MARK` supplies the
-installed PWA's short name.
+to Spend Track; the environment name does not change the SVG wordmark. `VITE_APP_NAME` also
+supplies the installed PWA's name and short name.
 
 ### Application version
 
@@ -866,8 +866,8 @@ the navigation drawer; the collapsed rail hides it. Bump `package.json` to chang
   `suppress-warnings.js`, so Workbox does not warn about them. The worker stays registered for the
   dev server's origin; unregister it in the browser's developer tools before serving another
   project from the same port.
-- **Manifest:** generated from `VITE_APP_NAME` (`name`) and `VITE_APP_MARK`
-  (`short_name`), with `display: standalone`, `lang: pt-BR`, and white theme and background colors.
+- **Manifest:** generated from `VITE_APP_NAME` (`name` and `short_name`, so launchers label the
+  installed app with the full name), with `display: standalone`, `lang: pt-BR`, and white theme and background colors.
   `index.html` declares a white or black `theme-color` per `prefers-color-scheme`.
 - **Icons:** `public/favicon.svg` contains the wallet symbol and is the only source image.
   `@vite-pwa/assets-generator` (`minimal-2023` preset) generates the favicon, PWA, maskable, and

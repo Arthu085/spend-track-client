@@ -14,7 +14,7 @@ export default defineConfig(({ command, mode }) => {
     parseEnv(source);
   }
 
-  const { VITE_APP_NAME, VITE_APP_MARK } = source;
+  const { VITE_APP_NAME } = source;
 
   return {
     define: {
@@ -29,7 +29,7 @@ export default defineConfig(({ command, mode }) => {
           pwaAssets: { injectThemeColor: false },
           manifest: {
             name: VITE_APP_NAME,
-            short_name: VITE_APP_MARK,
+            short_name: VITE_APP_NAME,
             lang: 'pt-BR',
             display: 'standalone',
             start_url: '/',
