@@ -29,6 +29,7 @@ export const buildSavingPlan = (
   plannedTransactions: '0.00',
   otherInvestmentMovements: '0.00',
   cardObligations: '0.00',
+  carriedOver: '0.00',
   balanceBeforeContribution: '1500.00',
   minimumRetainedBalance: '200.00',
   distributable: '1300.00',

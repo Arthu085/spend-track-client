@@ -41,6 +41,7 @@ export const savingPlanSchema = z.object({
   plannedTransactions: moneySchema,
   otherInvestmentMovements: moneySchema,
   cardObligations: moneySchema,
+  carriedOver: moneySchema,
   balanceBeforeContribution: moneySchema,
   minimumRetainedBalance: moneySchema,
   distributable: moneySchema,

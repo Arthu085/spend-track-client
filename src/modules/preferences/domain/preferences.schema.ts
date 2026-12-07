@@ -7,6 +7,8 @@ export const spendingPerspectiveSchema = z.enum([
 
 export const defaultMonthSchema = z.enum(['CURRENT', 'NEXT']);
 
+export const availableBalanceModeSchema = z.enum(['CUMULATIVE', 'MONTHLY']);
+
 export const dashboardCardSchema = z.enum([
   'OVERVIEW',
   'INCOME',
@@ -25,17 +27,23 @@ export const preferencesSchema = z.object({
   spendingPerspectiveLabel: z.string(),
   defaultMonth: defaultMonthSchema,
   defaultMonthLabel: z.string(),
+  availableBalanceMode: availableBalanceModeSchema,
+  availableBalanceModeLabel: z.string(),
   collapsedDashboardCards: z.array(dashboardCardSchema),
   updatedAt: z.string().nullable(),
 });
 
 export type SpendingPerspective = z.infer<typeof spendingPerspectiveSchema>;
 export type DefaultMonth = z.infer<typeof defaultMonthSchema>;
+export type AvailableBalanceMode = z.infer<typeof availableBalanceModeSchema>;
 export type DashboardCard = z.infer<typeof dashboardCardSchema>;
 export type Preferences = z.infer<typeof preferencesSchema>;
 export type PreferencesPayload = Partial<
   Pick<
     Preferences,
-    'spendingPerspective' | 'defaultMonth' | 'collapsedDashboardCards'
+    | 'spendingPerspective'
+    | 'defaultMonth'
+    | 'availableBalanceMode'
+    | 'collapsedDashboardCards'
   >
 >;

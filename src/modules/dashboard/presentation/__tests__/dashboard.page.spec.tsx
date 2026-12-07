@@ -55,7 +55,12 @@ const sessionUser: UserDetail = {
 };
 
 const withAccounts = buildDashboard({
-  balances: { actual: '1000.30', projected: '1000.30', available: '700.30' },
+  balances: {
+    actual: '1000.30',
+    projected: '1000.30',
+    available: '700.30',
+    carriedOver: '0.00',
+  },
   accounts: [
     {
       uuid: '1b0f7d6e-1111-4c3e-9f1a-1a2b3c4d5e6f',
@@ -83,6 +88,8 @@ const preferences: Preferences = {
   spendingPerspectiveLabel: 'Mês da fatura',
   defaultMonth: 'CURRENT',
   defaultMonthLabel: 'Mês atual',
+  availableBalanceMode: 'CUMULATIVE',
+  availableBalanceModeLabel: 'Acumulado',
   collapsedDashboardCards: [],
   updatedAt: '2026-10-29T12:00:00.000Z',
 };
@@ -525,6 +532,7 @@ describe('DashboardPage', () => {
             actual: '100.00',
             projected: '50.00',
             available: '-250.50',
+            carriedOver: '0.00',
           },
         }),
       ),
@@ -539,6 +547,33 @@ describe('DashboardPage', () => {
     expect(
       within(page).getByLabelText(i18n.t('dashboard.balances.available')),
     ).toHaveTextContent(money('-250.50'));
+  });
+
+  it('says what earlier months leave out of an isolated month', async () => {
+    renderDashboard(AppRoutes.DASHBOARD, {
+      'GET /dashboard': envelope(
+        buildDashboard({
+          balances: {
+            actual: '0.00',
+            projected: '2500.00',
+            available: '1500.00',
+            carriedOver: '1000.00',
+          },
+        }),
+      ),
+    });
+
+    const page = await main();
+    expect(
+      await within(page).findByText(
+        i18n.t('dashboard.balances.availableMonthlyHint', {
+          amount: money('1000.00'),
+        }),
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(page).queryByText(i18n.t('dashboard.balances.availableHint')),
+    ).not.toBeInTheDocument();
   });
 
   it('does not warn while the available balance is not negative', async () => {
@@ -559,6 +594,7 @@ describe('DashboardPage', () => {
           actual: '1000.30',
           projected: '900.00',
           available: '700.30',
+          carriedOver: '0.00',
         },
         spendingGuidance: {
           basis: 'BALANCE',
@@ -762,7 +798,12 @@ describe('DashboardPage', () => {
       category: category('Lazer'),
     });
     const needingAttention = buildDashboard({
-      balances: { actual: '100.00', projected: '50.00', available: '-250.50' },
+      balances: {
+        actual: '100.00',
+        projected: '50.00',
+        available: '-250.50',
+        carriedOver: '0.00',
+      },
       upcoming: [
         upcomingExpense('upcoming-overdue-1', true),
         upcomingExpense('upcoming-overdue-2', true),

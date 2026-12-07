@@ -1,5 +1,10 @@
 import { Col, Divider, Flex, Grid, Row, theme, Typography } from 'antd';
 import { useTranslation } from 'react-i18next';
+import {
+  formatMoney,
+  isNegativeMoney,
+  isPositiveMoney,
+} from '@/shared/money/money';
 import { MoneyText } from '@/shared/money/money-text';
 import type {
   Dashboard,
@@ -16,9 +21,16 @@ import { SpendingGuidanceFigures } from './spending-guidance-figures';
 const tabularNumbers = { fontVariantNumeric: 'tabular-nums' } as const;
 
 const BalanceOverview = ({ balances }: { balances: Dashboard['balances'] }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { token } = theme.useToken();
   const { sm, md, xl } = Grid.useBreakpoint();
+  const { carriedOver } = balances;
+  const availableHint =
+    isPositiveMoney(carriedOver) || isNegativeMoney(carriedOver)
+      ? t('dashboard.balances.availableMonthlyHint', {
+          amount: formatMoney(carriedOver, i18n.language),
+        })
+      : t('dashboard.balances.availableHint');
   const sideBySide = md && !xl;
   const availableLabel = t('dashboard.balances.available');
   const secondary = [
@@ -58,9 +70,7 @@ const BalanceOverview = ({ balances }: { balances: Dashboard['balances'] }) => {
                 aria-label={availableLabel}
               />
             </Typography.Title>
-            <Typography.Text type="secondary">
-              {t('dashboard.balances.availableHint')}
-            </Typography.Text>
+            <Typography.Text type="secondary">{availableHint}</Typography.Text>
           </Flex>
         </Col>
         <Col xs={24} md={12} xl={24}>

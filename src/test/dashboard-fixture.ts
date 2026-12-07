@@ -16,7 +16,12 @@ export const buildDashboard = (
   },
   perspective: 'PURCHASE_DATE',
   perspectiveLabel: 'Data da compra',
-  balances: { actual: '0.00', projected: '0.00', available: '0.00' },
+  balances: {
+    actual: '0.00',
+    projected: '0.00',
+    available: '0.00',
+    carriedOver: '0.00',
+  },
   accounts: [],
   income: { total: '0.00', completed: '0.00', pending: '0.00' },
   expenses: { total: '0.00', completed: '0.00', pending: '0.00' },

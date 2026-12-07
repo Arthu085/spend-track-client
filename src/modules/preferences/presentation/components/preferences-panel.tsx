@@ -18,6 +18,7 @@ import { getApiErrorMessage } from '@/core/http/api-error';
 import { dashboardCardTitles } from '@/modules/dashboard/presentation/components/dashboard-card-titles';
 import { useFeedbackModal } from '@/shared/feedback/use-feedback-modal';
 import {
+  availableBalanceModeSchema,
   type DashboardCard,
   dashboardCardSchema,
   defaultMonthSchema,
@@ -67,7 +68,7 @@ export const PreferencesPanel = () => {
         >
           <Form layout="vertical" disabled={mutation.isPending}>
             <Row gutter={[24, 0]}>
-              <Col xs={24} md={12}>
+              <Col xs={24} md={12} xl={8}>
                 <Form.Item
                   label={t('preferences.fields.spendingPerspective')}
                   extra={t('preferences.hints.spendingPerspective')}
@@ -91,7 +92,7 @@ export const PreferencesPanel = () => {
                   />
                 </Form.Item>
               </Col>
-              <Col xs={24} md={12}>
+              <Col xs={24} md={12} xl={8}>
                 <Form.Item
                   label={t('preferences.fields.defaultMonth')}
                   extra={t('preferences.hints.defaultMonth')}
@@ -108,6 +109,30 @@ export const PreferencesPanel = () => {
                       value: option,
                       label: t(`preferences.defaultMonths.${option}`),
                     }))}
+                  />
+                </Form.Item>
+              </Col>
+              <Col xs={24} md={12} xl={8}>
+                <Form.Item
+                  label={t('preferences.fields.availableBalanceMode')}
+                  extra={t('preferences.hints.availableBalanceMode')}
+                >
+                  <Radio.Group
+                    aria-label={t('preferences.fields.availableBalanceMode')}
+                    value={preferences.availableBalanceMode}
+                    onChange={({ target }) =>
+                      save({
+                        availableBalanceMode: availableBalanceModeSchema.parse(
+                          target.value,
+                        ),
+                      })
+                    }
+                    options={availableBalanceModeSchema.options.map(
+                      (option) => ({
+                        value: option,
+                        label: t(`preferences.availableBalanceModes.${option}`),
+                      }),
+                    )}
                   />
                 </Form.Item>
               </Col>

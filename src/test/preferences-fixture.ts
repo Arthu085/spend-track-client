@@ -7,6 +7,8 @@ export const buildPreferences = (
   spendingPerspectiveLabel: 'Data da compra',
   defaultMonth: 'CURRENT',
   defaultMonthLabel: 'Mês atual',
+  availableBalanceMode: 'CUMULATIVE',
+  availableBalanceModeLabel: 'Acumulado',
   collapsedDashboardCards: [],
   updatedAt: null,
   ...overrides,

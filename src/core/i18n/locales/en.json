@@ -61,6 +61,7 @@
       "projectedHint": "Expected balance at the end of the month, including what is planned.",
       "available": "Available balance",
       "availableHint": "Projected balance minus what is due on card invoices and the planned card charges expected on them.",
+      "availableMonthlyHint": "Only what comes in and goes out this month, minus the card invoices and the charges expected on them. Leaves out {{amount}} carried over from earlier months.",
       "shortfall": "Short by {{amount}}: planned items and card obligations through this month exceed the money expected in your accounts."
     },
     "accounts": {
@@ -175,6 +176,7 @@
       "retained": "Retained balance",
       "retainedMinimum": "Minimum to keep: {{amount}}",
       "cardNote": "All card bills ({{amount}}) count against {{account}}, because cards are not linked to accounts. This is a conservative estimate.",
+      "carriedOverNote": "Only this month's surplus: leaves out {{amount}} carried over on {{account}} from earlier months.",
       "shortfall": "The mandatory contribution is {{amount}} above what {{account}} can spare this month. The target stays the same.",
       "overlap": "Suggestions on {{account}} draw on the same money, so they overlap until one is accepted. Do not add them together.",
       "confirmOccurrence": "Confirm {{amount}} of {{date}}",
@@ -849,11 +851,13 @@
     "fields": {
       "spendingPerspective": "Spending perspective",
       "defaultMonth": "Dashboard starting month",
-      "collapsedDashboardCards": "Dashboard cards"
+      "collapsedDashboardCards": "Dashboard cards",
+      "availableBalanceMode": "Available balance of upcoming months"
     },
     "hints": {
       "spendingPerspective": "Whether card spending counts by purchase date or by invoice month.",
-      "defaultMonth": "Month shown when the dashboard opens."
+      "defaultMonth": "Month shown when the dashboard opens.",
+      "availableBalanceMode": "Cumulative includes what earlier months leave (or lack). Isolated month counts only what comes in and goes out in each month. The current month always starts from the real account balance."
     },
     "spendingPerspectives": {
       "PURCHASE_DATE": "Purchase date",
@@ -862,6 +866,10 @@
     "defaultMonths": {
       "CURRENT": "Current month",
       "NEXT": "Next month"
+    },
+    "availableBalanceModes": {
+      "CUMULATIVE": "Cumulative",
+      "MONTHLY": "Isolated month"
     },
     "dashboardCardStates": {
       "visible": "Visible",

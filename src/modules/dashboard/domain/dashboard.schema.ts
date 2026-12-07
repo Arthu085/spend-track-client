@@ -146,6 +146,7 @@ export const dashboardSchema = z.object({
     actual: moneySchema,
     projected: moneySchema,
     available: moneySchema,
+    carriedOver: moneySchema,
   }),
   accounts: z.array(dashboardAccountSchema),
   income: dashboardAmountsSchema,
