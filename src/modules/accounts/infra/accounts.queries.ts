@@ -11,6 +11,7 @@ import { dashboardKey } from '@/modules/dashboard/infra/dashboard.queries';
 import { investmentsKey } from '@/modules/investments/infra/investments.keys';
 import { recurrencesKey } from '@/modules/recurrences/infra/recurrences.keys';
 import { transactionsKey } from '@/modules/transactions/infra/transactions.keys';
+import { recordStatusSchema } from '@/shared/domain/record-status.schema';
 import { useApiSuccessMessage } from '@/shared/feedback/use-api-success-message';
 import { MAX_PAGE_SIZE } from '@/shared/list/use-list-params';
 import {
@@ -49,6 +50,25 @@ export const accountReferencesQuery = ({
       name: name || undefined,
     }),
     select: ({ data }) => data,
+  });
+
+export const anyStatusAccountReferencesQuery = (name: string) =>
+  queryOptions({
+    queryKey: [...accountsKey, 'list', 'any-status', name],
+    queryFn: async () => {
+      const pages = await Promise.all(
+        recordStatusSchema.options.map((status) =>
+          fetchAccounts({
+            status,
+            name: name || undefined,
+            limit: MAX_PAGE_SIZE,
+          }),
+        ),
+      );
+
+      return pages.flatMap(({ data }) => data);
+    },
+    placeholderData: keepPreviousData,
   });
 
 export const useAccounts = (params: AccountListParams = {}) =>

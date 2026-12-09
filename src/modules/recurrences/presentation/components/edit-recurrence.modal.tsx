@@ -1,14 +1,16 @@
-import { Alert, Col, DatePicker, Form, Input, Radio, Row, Select } from 'antd';
+import { Alert, Col, DatePicker, Form, Input, Radio, Row } from 'antd';
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
-import { useAccounts } from '@/modules/accounts/infra/accounts.queries';
+import {
+  accountQuery,
+  accountReferencesQuery,
+} from '@/modules/accounts/infra/accounts.queries';
 import { requiredUuidSchema } from '@/modules/transactions/domain/transaction-form.schemas';
-import { toReferenceOptions } from '@/modules/transactions/presentation/components/reference-options';
 import { dateInputFormat, todayDateOnly } from '@/shared/date/date-only';
 import { useFeedbackModal } from '@/shared/feedback/use-feedback-modal';
 import { FormModal } from '@/shared/forms/form-modal';
+import { ReferenceSelect } from '@/shared/forms/reference-select';
 import { zodRule } from '@/shared/forms/zod-rule';
-import { MAX_PAGE_SIZE } from '@/shared/list/use-list-params';
 import { MoneyInput } from '@/shared/money/money-input';
 import {
   type EditRecurrenceForm,
@@ -54,10 +56,6 @@ const initialValuesOf = (
 const EditRecurrenceFields = ({ recurrence }: { recurrence: Recurrence }) => {
   const { t, i18n } = useTranslation();
   const scope = Form.useWatch<RecurrenceUpdateScope | undefined>('scope');
-  const { data: accounts } = useAccounts({
-    status: 'ACTIVE',
-    limit: MAX_PAGE_SIZE,
-  });
   const { shape } = editRecurrenceFormSchema;
 
   return (
@@ -139,12 +137,12 @@ const EditRecurrenceFields = ({ recurrence }: { recurrence: Recurrence }) => {
           }
           rules={[zodRule(requiredUuidSchema)]}
         >
-          <Select
-            showSearch={{ optionFilterProp: 'label' }}
-            options={toReferenceOptions(
-              accounts?.data ?? [],
-              recurrence.account,
-            )}
+          <ReferenceSelect
+            listQuery={(name) =>
+              accountReferencesQuery({ status: 'ACTIVE', name })
+            }
+            detailQuery={accountQuery}
+            references={[recurrence.account]}
           />
         </Form.Item>
       )}

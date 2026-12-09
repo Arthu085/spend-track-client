@@ -210,7 +210,7 @@ describe('ReferenceSelect', () => {
     expect(sent(`GET /items/${beta.uuid}`)).toHaveLength(0);
   });
 
-  it('labels known references without any request for them', async () => {
+  it('labels known references without a request and offers them until a search', async () => {
     const archived = item(5, 'Archived');
     const { container, sent } = renderSelect({
       initialValue: archived.uuid,
@@ -218,10 +218,17 @@ describe('ReferenceSelect', () => {
     });
 
     expect(
-      await within(container).findByText(archived.name),
+      await within(container).findByTitle(archived.name),
     ).toBeInTheDocument();
+    open();
     await waitFor(() => {
-      expect(sent('GET /items')).toHaveLength(1);
+      expect(optionTitles()).toEqual([alpha.name, beta.name, archived.name]);
+    });
+
+    type('zeta');
+
+    await waitFor(() => {
+      expect(optionTitles()).toEqual([zeta.name]);
     });
     expect(sent(`GET /items/${archived.uuid}`)).toHaveLength(0);
   });

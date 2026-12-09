@@ -20,7 +20,7 @@ export interface Reference {
 export interface ReferenceOption<TReference extends Reference = Reference> {
   value: string;
   label: string;
-  reference: TReference;
+  reference?: TReference;
 }
 
 type ReferenceValue = string | string[];
@@ -142,14 +142,21 @@ export const ReferenceSelect = <
     }
   });
 
+  const listed = items ?? [];
+  const knownOptions = debouncedSearch
+    ? []
+    : references
+        .filter(({ uuid }) => !listed.some((item) => item.uuid === uuid))
+        .map(({ uuid, name }) => ({ value: uuid, label: name }));
   const hidden = new Set(exclude.filter((uuid) => !selected.includes(uuid)));
-  const options = (items ?? [])
-    .filter(({ uuid }) => !hidden.has(uuid))
-    .map((reference) => ({
+  const options = [
+    ...listed.map((reference) => ({
       value: reference.uuid,
       label: reference.name,
       reference,
-    }));
+    })),
+    ...knownOptions,
+  ].filter(({ value: uuid }) => !hidden.has(uuid));
 
   return (
     <Select<TValue, ReferenceOption<TReference>>
