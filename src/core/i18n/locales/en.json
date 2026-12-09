@@ -952,6 +952,10 @@
     "total_one": "{{count}} record",
     "total_other": "{{count}} records"
   },
+  "referenceSelect": {
+    "empty": "No results found",
+    "loading": "Searching"
+  },
   "recordStatus": {
     "ACTIVE": "Active",
     "INACTIVE": "Inactive"
