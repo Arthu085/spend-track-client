@@ -44,6 +44,7 @@ export interface CreditCardListParams extends ListSortParams<
 > {
   page?: number;
   limit?: number;
+  name?: string;
   status?: RecordStatus;
 }
 
@@ -96,6 +97,12 @@ export const fetchCreditCards = async (
   const response = await httpClient.get<unknown>('/credit-cards', { params });
 
   return parsePaginatedResponse(creditCardSchema, response.data);
+};
+
+export const fetchCreditCard = async (uuid: string): Promise<CreditCard> => {
+  const response = await httpClient.get<unknown>(`/credit-cards/${uuid}`);
+
+  return parseApiData(creditCardSchema, response.data);
 };
 
 export const fetchCreditCardInvoices = async (

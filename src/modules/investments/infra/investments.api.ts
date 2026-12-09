@@ -34,6 +34,7 @@ export interface InvestmentListParams extends ListSortParams<
 > {
   page?: number;
   limit?: number;
+  name?: string;
   type?: InvestmentType;
   status?: RecordStatus;
 }
@@ -74,6 +75,12 @@ export const fetchInvestments = async (
   const response = await httpClient.get<unknown>('/investments', { params });
 
   return parsePaginatedResponse(investmentSchema, response.data);
+};
+
+export const fetchInvestment = async (uuid: string): Promise<Investment> => {
+  const response = await httpClient.get<unknown>(investmentPath(uuid));
+
+  return parseApiData(investmentSchema, response.data);
 };
 
 export const fetchInvestmentMovements = async (

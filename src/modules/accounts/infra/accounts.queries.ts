@@ -1,5 +1,6 @@
 import {
   keepPreviousData,
+  queryOptions,
   useMutation,
   useQuery,
   useQueryClient,
@@ -11,10 +12,12 @@ import { investmentsKey } from '@/modules/investments/infra/investments.keys';
 import { recurrencesKey } from '@/modules/recurrences/infra/recurrences.keys';
 import { transactionsKey } from '@/modules/transactions/infra/transactions.keys';
 import { useApiSuccessMessage } from '@/shared/feedback/use-api-success-message';
+import { MAX_PAGE_SIZE } from '@/shared/list/use-list-params';
 import {
   type AccountListParams,
   createAccount,
   deleteAccount,
+  fetchAccount,
   fetchAccounts,
   updateAccount,
   updateAccountStatus,
@@ -22,12 +25,34 @@ import {
 
 export const accountsKey = ['accounts'] as const;
 
-export const useAccounts = (params: AccountListParams = {}) =>
-  useQuery({
+export const accountsQuery = (params: AccountListParams = {}) =>
+  queryOptions({
     queryKey: [...accountsKey, 'list', params],
     queryFn: () => fetchAccounts(params),
     placeholderData: keepPreviousData,
   });
+
+export const accountQuery = (uuid: string) =>
+  queryOptions({
+    queryKey: [...accountsKey, 'detail', uuid],
+    queryFn: () => fetchAccount(uuid),
+  });
+
+export const accountReferencesQuery = ({
+  name,
+  ...params
+}: AccountListParams = {}) =>
+  queryOptions({
+    ...accountsQuery({
+      limit: MAX_PAGE_SIZE,
+      ...params,
+      name: name || undefined,
+    }),
+    select: ({ data }) => data,
+  });
+
+export const useAccounts = (params: AccountListParams = {}) =>
+  useQuery(accountsQuery(params));
 
 const useAccountMutation = <TVariables, TData>(
   mutationFn: (variables: TVariables) => Promise<ApiResponse<TData>>,

@@ -1,5 +1,6 @@
 import {
   keepPreviousData,
+  queryOptions,
   useMutation,
   useQuery,
   useQueryClient,
@@ -9,11 +10,13 @@ import { accountsKey } from '@/modules/accounts/infra/accounts.queries';
 import { dashboardKey } from '@/modules/dashboard/infra/dashboard.queries';
 import { recurrencesKey } from '@/modules/recurrences/infra/recurrences.keys';
 import { useApiSuccessMessage } from '@/shared/feedback/use-api-success-message';
+import { MAX_PAGE_SIZE } from '@/shared/list/use-list-params';
 import {
   createInvestment,
   createInvestmentMovement,
   createInvestmentValuation,
   deleteInvestment,
+  fetchInvestment,
   fetchInvestmentMovements,
   fetchInvestments,
   type InvestmentListParams,
@@ -24,12 +27,34 @@ import {
 } from './investments.api';
 import { investmentsKey } from './investments.keys';
 
-export const useInvestments = (params: InvestmentListParams = {}) =>
-  useQuery({
+export const investmentsQuery = (params: InvestmentListParams = {}) =>
+  queryOptions({
     queryKey: [...investmentsKey, 'list', params],
     queryFn: () => fetchInvestments(params),
     placeholderData: keepPreviousData,
   });
+
+export const investmentQuery = (uuid: string) =>
+  queryOptions({
+    queryKey: [...investmentsKey, 'detail', uuid],
+    queryFn: () => fetchInvestment(uuid),
+  });
+
+export const investmentReferencesQuery = ({
+  name,
+  ...params
+}: InvestmentListParams = {}) =>
+  queryOptions({
+    ...investmentsQuery({
+      limit: MAX_PAGE_SIZE,
+      ...params,
+      name: name || undefined,
+    }),
+    select: ({ data }) => data,
+  });
+
+export const useInvestments = (params: InvestmentListParams = {}) =>
+  useQuery(investmentsQuery(params));
 
 export const useInvestmentMovements = (
   investmentUuid: string,
