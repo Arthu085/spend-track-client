@@ -80,6 +80,31 @@ describe('FormModal', () => {
     });
   });
 
+  it('accepts another submit button text', () => {
+    render(
+      <FormModal<NameForm>
+        open
+        title="Print items"
+        submitText="Generate"
+        submitting={false}
+        onSubmit={() => undefined}
+        onCancel={() => undefined}
+      >
+        <Form.Item name="name" label="Name">
+          <Input />
+        </Form.Item>
+      </FormModal>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Generate' })).toHaveAttribute(
+      'type',
+      'submit',
+    );
+    expect(
+      screen.queryByRole('button', { name: i18n.t('common.save') }),
+    ).not.toBeInTheDocument();
+  });
+
   it('does not submit invalid values', async () => {
     const { onSubmit } = renderModal();
 

@@ -1,10 +1,11 @@
 import { PlusOutlined, SyncOutlined } from '@ant-design/icons';
-import { Button, Flex, Typography } from 'antd';
+import { Button, Flex } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
 import { AppRoutes } from '@/core/router/app-routes';
+import { ButtonLink } from '@/shared/components/button-link';
 import { useModalTarget } from '@/shared/forms/use-modal-target';
+import { ListPageHeader } from '@/shared/list/list-page-header';
 import { useListParams } from '@/shared/list/use-list-params';
 import { useListSorting } from '@/shared/list/use-list-sorting';
 import {
@@ -50,19 +51,10 @@ export const InvestmentsPage = () => {
 
   return (
     <Flex vertical gap="middle">
-      <Flex justify="space-between" align="center" gap="middle" wrap>
-        <div>
-          <Typography.Title level={2} style={{ margin: 0 }}>
-            {t('investments.title')}
-          </Typography.Title>
-          <Typography.Text type="secondary">
-            {t('investments.description')}
-          </Typography.Text>
-        </div>
-        <Flex gap="middle" align="center" wrap>
-          <Link to={RECURRING_CONTRIBUTIONS_PATH}>
-            <SyncOutlined /> {t('investments.recurringContributions')}
-          </Link>
+      <ListPageHeader
+        title={t('investments.title')}
+        description={t('investments.description')}
+        primaryAction={
           <Button
             type="primary"
             icon={<PlusOutlined />}
@@ -70,8 +62,13 @@ export const InvestmentsPage = () => {
           >
             {t('investments.create.title')}
           </Button>
-        </Flex>
-      </Flex>
+        }
+        secondaryActions={
+          <ButtonLink to={RECURRING_CONTRIBUTIONS_PATH} icon={<SyncOutlined />}>
+            {t('investments.recurringContributions')}
+          </ButtonLink>
+        }
+      />
       <InvestmentsFilters listParams={listParams} />
       <InvestmentsTable
         query={investmentsQuery}

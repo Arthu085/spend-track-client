@@ -1,8 +1,9 @@
 import { PlusOutlined } from '@ant-design/icons';
-import { Button, Flex, Typography } from 'antd';
+import { Button, Flex } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useModalTarget } from '@/shared/forms/use-modal-target';
+import { ListPageHeader } from '@/shared/list/list-page-header';
 import { useListParams } from '@/shared/list/use-list-params';
 import { useListSorting } from '@/shared/list/use-list-sorting';
 import {
@@ -42,18 +43,18 @@ export const RecurrencesPage = () => {
 
   return (
     <Flex vertical gap="middle">
-      <Flex justify="space-between" align="center" gap="middle" wrap>
-        <Typography.Title level={2} style={{ margin: 0 }}>
-          {t('recurrences.title')}
-        </Typography.Title>
-        <Button
-          type="primary"
-          icon={<PlusOutlined />}
-          onClick={() => setCreating(true)}
-        >
-          {t('recurrences.create.title')}
-        </Button>
-      </Flex>
+      <ListPageHeader
+        title={t('recurrences.title')}
+        primaryAction={
+          <Button
+            type="primary"
+            icon={<PlusOutlined />}
+            onClick={() => setCreating(true)}
+          >
+            {t('recurrences.create.title')}
+          </Button>
+        }
+      />
       <RecurrencesFilters listParams={listParams} />
       <RecurrencesTable
         query={recurrencesQuery}

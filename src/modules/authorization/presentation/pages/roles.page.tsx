@@ -1,6 +1,7 @@
-import { Flex, Typography } from 'antd';
+import { Flex } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ListPageHeader } from '@/shared/list/list-page-header';
 import { useListSorting } from '@/shared/list/use-list-sorting';
 import { type Role, roleSortBySchema } from '../../domain/role.schema';
 import { useRoles } from '../../infra/roles.queries';
@@ -15,9 +16,7 @@ export const RolesPage = () => {
 
   return (
     <Flex vertical gap="middle">
-      <Typography.Title level={2} style={{ margin: 0 }}>
-        {t('roles.title')}
-      </Typography.Title>
+      <ListPageHeader title={t('roles.title')} />
       <RolesTable
         query={rolesQuery}
         listSorting={listSorting}

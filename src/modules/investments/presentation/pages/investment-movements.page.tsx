@@ -3,20 +3,14 @@ import {
   CheckOutlined,
   CloseOutlined,
 } from '@ant-design/icons';
-import {
-  Flex,
-  Popconfirm,
-  Space,
-  type TableColumnsType,
-  Tag,
-  Typography,
-} from 'antd';
+import { Flex, Popconfirm, Space, type TableColumnsType, Tag } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { AppRoutes } from '@/core/router/app-routes';
 import { IconActionButton } from '@/shared/components/icon-action-button';
 import { formatDateOnly } from '@/shared/date/date-only';
 import { useFeedbackModal } from '@/shared/feedback/use-feedback-modal';
+import { ListPageHeader } from '@/shared/list/list-page-header';
 import { PaginatedTable } from '@/shared/list/paginated-table';
 import { useListParams } from '@/shared/list/use-list-params';
 import { useListSorting } from '@/shared/list/use-list-sorting';
@@ -173,12 +167,10 @@ export const InvestmentMovementsPage = () => {
         <Link to={AppRoutes.INVESTMENTS}>
           <ArrowLeftOutlined /> {t('investments.title')}
         </Link>
-        <Typography.Title level={2} style={{ margin: 0 }}>
-          {t('investments.movements.title')}
-        </Typography.Title>
-        <Typography.Text type="secondary">
-          {t('investments.movements.description')}
-        </Typography.Text>
+        <ListPageHeader
+          title={t('investments.movements.title')}
+          description={t('investments.movements.description')}
+        />
       </Space>
       <PaginatedTable
         query={movementsQuery}

@@ -1,5 +1,5 @@
 import { PlusOutlined } from '@ant-design/icons';
-import { Button, Card, Flex, Typography } from 'antd';
+import { Button, Card, Flex } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { usePreferences } from '@/modules/preferences/infra/preferences.queries';
 import { PageLoader } from '@/shared/components/page-loader';
@@ -13,6 +13,7 @@ import {
 } from '@/shared/date/month-ref';
 import { useMonthParam } from '@/shared/date/use-month-param';
 import { useModalTarget } from '@/shared/forms/use-modal-target';
+import { ListPageHeader } from '@/shared/list/list-page-header';
 import { useListParams } from '@/shared/list/use-list-params';
 import { useListSorting } from '@/shared/list/use-list-sorting';
 import { transactionFiltersShape } from '../../domain/transaction-form.schemas';
@@ -53,18 +54,18 @@ const TransactionsOfMonth = ({
 
   return (
     <Flex vertical gap="middle">
-      <Flex justify="space-between" align="center" gap="middle" wrap>
-        <Typography.Title level={2} style={{ margin: 0 }}>
-          {t('transactions.title')}
-        </Typography.Title>
-        <Button
-          type="primary"
-          icon={<PlusOutlined />}
-          onClick={() => editor.show()}
-        >
-          {t('transactions.create.title')}
-        </Button>
-      </Flex>
+      <ListPageHeader
+        title={t('transactions.title')}
+        primaryAction={
+          <Button
+            type="primary"
+            icon={<PlusOutlined />}
+            onClick={() => editor.show()}
+          >
+            {t('transactions.create.title')}
+          </Button>
+        }
+      />
       <Card>
         <MonthNavigator
           value={month}

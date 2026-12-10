@@ -1,7 +1,8 @@
 import { PlusOutlined } from '@ant-design/icons';
-import { Button, Flex, Typography } from 'antd';
+import { Button, Flex } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ListPageHeader } from '@/shared/list/list-page-header';
 import { useListParams } from '@/shared/list/use-list-params';
 import { useListSorting } from '@/shared/list/use-list-sorting';
 import {
@@ -31,18 +32,18 @@ export const AccountsPage = () => {
 
   return (
     <Flex vertical gap="middle">
-      <Flex justify="space-between" align="center" gap="middle" wrap>
-        <Typography.Title level={2} style={{ margin: 0 }}>
-          {t('accounts.title')}
-        </Typography.Title>
-        <Button
-          type="primary"
-          icon={<PlusOutlined />}
-          onClick={() => setEditor({ mode: 'create' })}
-        >
-          {t('accounts.create.title')}
-        </Button>
-      </Flex>
+      <ListPageHeader
+        title={t('accounts.title')}
+        primaryAction={
+          <Button
+            type="primary"
+            icon={<PlusOutlined />}
+            onClick={() => setEditor({ mode: 'create' })}
+          >
+            {t('accounts.create.title')}
+          </Button>
+        }
+      />
       <AccountsFilters listParams={listParams} />
       <AccountsTable
         query={accountsQuery}
