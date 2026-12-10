@@ -1,11 +1,12 @@
 import { ArrowLeftOutlined, EyeOutlined } from '@ant-design/icons';
-import { Flex, Space, type TableColumnsType, Typography } from 'antd';
+import { Flex, Space, type TableColumnsType } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { AppRoutes } from '@/core/router/app-routes';
 import { IconActionButton } from '@/shared/components/icon-action-button';
 import { formatDateOnly } from '@/shared/date/date-only';
 import { useModalTarget } from '@/shared/forms/use-modal-target';
+import { ListPageHeader } from '@/shared/list/list-page-header';
 import { PaginatedTable } from '@/shared/list/paginated-table';
 import { useListParams } from '@/shared/list/use-list-params';
 import { MoneyText } from '@/shared/money/money-text';
@@ -89,11 +90,13 @@ export const CreditCardInvoicesPage = () => {
         <Link to={AppRoutes.CREDIT_CARDS}>
           <ArrowLeftOutlined /> {t('creditCards.title')}
         </Link>
-        <Typography.Title level={2} style={{ margin: 0 }}>
-          {cardName
-            ? t('creditCards.invoices.titleOf', { name: cardName })
-            : t('creditCards.invoices.title')}
-        </Typography.Title>
+        <ListPageHeader
+          title={
+            cardName
+              ? t('creditCards.invoices.titleOf', { name: cardName })
+              : t('creditCards.invoices.title')
+          }
+        />
       </Space>
       <PaginatedTable
         query={invoicesQuery}

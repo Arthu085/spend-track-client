@@ -1,9 +1,9 @@
 import { CreditCardOutlined, PlusOutlined } from '@ant-design/icons';
-import { Button, Card, Flex, Typography } from 'antd';
+import { Button, Card, Flex } from 'antd';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
 import { AppRoutes } from '@/core/router/app-routes';
 import { usePreferences } from '@/modules/preferences/infra/preferences.queries';
+import { ButtonLink } from '@/shared/components/button-link';
 import { PageLoader } from '@/shared/components/page-loader';
 import { todayDateOnly } from '@/shared/date/date-only';
 import { MonthNavigator } from '@/shared/date/month-navigator';
@@ -15,6 +15,7 @@ import {
 } from '@/shared/date/month-ref';
 import { useMonthParam } from '@/shared/date/use-month-param';
 import { useModalTarget } from '@/shared/forms/use-modal-target';
+import { ListPageHeader } from '@/shared/list/list-page-header';
 import { useListParams } from '@/shared/list/use-list-params';
 import { useListSorting } from '@/shared/list/use-list-sorting';
 import { creditCardPurchaseFiltersShape } from '../../domain/credit-card-form.schemas';
@@ -55,14 +56,9 @@ const PurchasesOfMonth = ({
 
   return (
     <Flex vertical gap="middle">
-      <Flex justify="space-between" align="center" gap="middle" wrap>
-        <Typography.Title level={2} style={{ margin: 0 }}>
-          {t('creditCards.purchases.title')}
-        </Typography.Title>
-        <Flex gap="middle" align="center" wrap>
-          <Link to={AppRoutes.CREDIT_CARDS}>
-            <CreditCardOutlined /> {t('creditCards.title')}
-          </Link>
+      <ListPageHeader
+        title={t('creditCards.purchases.title')}
+        primaryAction={
           <Button
             type="primary"
             icon={<PlusOutlined />}
@@ -70,8 +66,13 @@ const PurchasesOfMonth = ({
           >
             {t('creditCards.purchases.create.title')}
           </Button>
-        </Flex>
-      </Flex>
+        }
+        secondaryActions={
+          <ButtonLink to={AppRoutes.CREDIT_CARDS} icon={<CreditCardOutlined />}>
+            {t('creditCards.title')}
+          </ButtonLink>
+        }
+      />
       <Card>
         <MonthNavigator
           value={month}

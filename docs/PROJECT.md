@@ -233,6 +233,13 @@ its entries do not fit.
 
 Shared building blocks for feature pages:
 
+- **Page header:** `ListPageHeader` (`src/shared/list/`) shows a listing page's title and optional
+  `description` with its `primaryAction` (create) and `secondaryActions` (such as print). The actions
+  sit beside the title, with the primary one last, and wrap below it when the title would get too
+  narrow. Below 576px each action has its own full-width row below the title, with the primary one
+  first. Actions that open another page, such as the one between
+  credit cards and card purchases, use `ButtonLink` (`src/shared/components/`), a router link that
+  looks like a button.
 - **List parameters:** `useListParams(filterShape)` (`src/shared/list/`) keeps `page`, `limit`, and
   filters in the URL search string, so a list survives reloads and works with the browser history.
   Each filter is a string parsed with its Zod schema; an invalid or empty value is ignored, as are
