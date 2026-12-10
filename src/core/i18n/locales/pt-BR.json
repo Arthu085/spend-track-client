@@ -1014,6 +1014,20 @@
     "create": {
       "title": "Novo usuário"
     },
+    "report": {
+      "print": "Imprimir",
+      "title": "Relatório de usuários",
+      "submit": "Gerar PDF",
+      "createdPeriod": "Período de criação",
+      "users": "Usuários",
+      "allUsers": "Todos os usuários",
+      "includeInactive": "Imprimir inativos",
+      "orientation": "Orientação",
+      "orientations": {
+        "LANDSCAPE": "Paisagem",
+        "PORTRAIT": "Retrato"
+      }
+    },
     "details": {
       "title": "Detalhes do usuário"
     },

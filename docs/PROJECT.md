@@ -120,6 +120,12 @@ timeout, and unexpected errors. DTO validation `400`s send `message` as an array
 messages, which it joins with `; `. When an API error includes `auditId`, the message also displays
 a localized reference label with that value for support investigations.
 
+`fetchPdf(url, { params, paramsSerializer })` (`src/core/http/fetch-pdf.ts`) requests a PDF, which the
+API sends without the envelope, as a `Blob` with a 30-second timeout instead of the default 10. With
+that response type an API error body is also a `Blob`, so it is converted to JSON before the error is
+rethrown and `getApiErrorMessage` shows the API's message. A successful response that is not
+`application/pdf` is rejected.
+
 ### Server state
 
 TanStack Query owns server state. Queries are fresh for 30 seconds, do not refetch on window focus,
@@ -273,7 +279,8 @@ Shared building blocks for feature pages:
   with a submit button, disables it while submitting, and destroys its fields when hidden, so each
   opening starts from `initialValues`. A failed submit reports its error through the feedback
   modal, so the form stays open with the typed values. `readOnly` disables every field, ignores
-  submits, and leaves only a close button, for records that can be viewed but not changed. `width`
+  submits, and leaves only a close button, for records that can be viewed but not changed.
+  `submitText` replaces the submit button's default "Save" text. `width`
   widens the modal for forms that lay compact fields side by side. `useModalTarget` holds a
   modal's open flag and the record it shows, and keeps that record while the modal closes, so the
   title and fields do not change during the closing animation.
@@ -290,12 +297,21 @@ Shared building blocks for feature pages:
   filter, an edited record outside the first page) is labeled through `detailQuery` once the first
   page has loaded. `references` supplies records whose labels are already known, such as an edited
   record's inactive account, which detail routes refuse; they are also offered while the search is
-  empty. `exclude` hides values chosen in other fields. Each financial module's `infra/*.queries.ts`
-  exports the factories, as accounts do: `accountsQuery(params)` for the list and
-  `accountQuery(uuid)` for one record, which the `use*` hooks build on so query keys and
+  empty. `exclude` hides values chosen in other fields. The users module and each financial
+  module export the factories from `infra/*.queries.ts`, as accounts do: `accountsQuery(params)` for
+  the list and `accountQuery(uuid)` for one record, which the `use*` hooks build on so query keys and
   invalidation stay the same, and `accountReferencesQuery(params)`, the list for selects, which adds
   the `name` search to the screen's fixed filters (such as `status: 'ACTIVE'` or a category kind)
   and requests `MAX_PAGE_SIZE` items.
+- **Date ranges:** `DatePicker.RangePicker` takes `format={dateInputFormat(i18n.language)}`, like
+  every date picker, because Ant Design's locales default to `YYYY-MM-DD`. In a form, prevent the
+  default action of Enter in it, or confirming the first date submits the form. Below 576px
+  `src/index.css` shows one month instead of two.
+- **PDFs:** `openPdf(pdf, fileName)` (`src/shared/files/open-pdf.ts`) shows the `Blob` a `fetchPdf`
+  request returned in a new tab. Call it once the PDF has arrived, so a failed request never opens a
+  tab. Browsers allow a new tab only for a few seconds after the user's click; when the PDF takes
+  longer, or pop-ups are blocked, the file is downloaded as `fileName` instead. The object URL is
+  released when the tab is closed, so reloading or saving the PDF keeps working until then.
 - **Success messages:** a mutation opts in by calling `useApiSuccessMessage()`
   (`src/shared/feedback/`) and passing its result to `onSuccess`; it shows the response's
   `meta.message` with Ant Design's `message.success`, or a generic localized message when the API
@@ -740,13 +756,24 @@ Users menu entry needs the same ability.
   confirm the displayed address before calling `PUT /users/:uuid/email-confirmation` with
   `{ email }`. The API rejects a changed address with `409`, so the operator must review it again.
   Success shows the API message and refreshes users queries; failures open the error dialog.
+- **Report:** the Print button opens a modal that generates the PDF of `GET /users/reports/list` and
+  opens it in a new tab. Every filter is optional: the creation period, up to 100 users, and whether
+  to print inactive users. The orientation is portrait unless landscape is chosen; the form always
+  sends it, because the API defaults to landscape. The users select lists inactive users only while
+  that box is checked, and unchecking it removes the inactive ones already selected. The request
+  sends the browser's time zone, which the API uses for the period and the printed dates, and repeats
+  the `userUuids` key for each user, the array format the API reads
+  (`paramsSerializer: { indexes: null }`). The modal stays open with its values after the PDF is
+  generated, so another report can follow, and on error, such as no matching users, when no tab
+  opens. The project name printed on the report is the API's `APP_NAME`, which must match
+  `VITE_APP_NAME`.
 - **Status and delete:** a switch activates or deactivates a user, and delete asks for
   confirmation. A delete that empties the last page moves to the previous one.
 - **Feedback:** every mutation shows the API's success message and refetches the users queries;
   failed saves, status changes, deletes, and user loads open the error dialog.
 
-Create needs `CREATE`, edit and the status switch `UPDATE`, and delete `DELETE` on `USER`; actions
-without the ability are hidden.
+The report needs only the page's `READ`; create needs `CREATE`, edit and the status switch `UPDATE`,
+and delete `DELETE` on `USER`; actions without the ability are hidden.
 
 ### Account
 

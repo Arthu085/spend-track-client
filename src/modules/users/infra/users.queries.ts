@@ -8,6 +8,9 @@ import {
 import type { ApiResponse } from '@/core/http/api-envelope';
 import { clearSession, sessionQuery } from '@/modules/auth/infra/auth.queries';
 import { useApiSuccessMessage } from '@/shared/feedback/use-api-success-message';
+import { openPdf } from '@/shared/files/open-pdf';
+import { MAX_PAGE_SIZE } from '@/shared/list/use-list-params';
+import type { UsersReportParams } from '../domain/users-report';
 import {
   changeOwnPassword,
   createUser,
@@ -15,6 +18,7 @@ import {
   deleteUser,
   fetchUser,
   fetchUsers,
+  fetchUsersReport,
   updateOwnProfile,
   updateUser,
   updateUserStatus,
@@ -30,11 +34,37 @@ export const userQuery = (uuid: string) =>
     staleTime: 0,
   });
 
-export const useUsers = (params: UserListParams) =>
-  useQuery({
+export const usersQuery = (params: UserListParams = {}) =>
+  queryOptions({
     queryKey: [...usersKey, 'list', params],
     queryFn: () => fetchUsers(params),
     placeholderData: keepPreviousData,
+  });
+
+export const userReferencesQuery = ({ name, ...params }: UserListParams = {}) =>
+  queryOptions({
+    ...usersQuery({
+      limit: MAX_PAGE_SIZE,
+      ...params,
+      name: name || undefined,
+    }),
+    select: ({ data }) => data,
+  });
+
+export const useUsers = (params: UserListParams) =>
+  useQuery(usersQuery(params));
+
+export const useOpenUsersReport = () =>
+  useMutation({
+    mutationFn: async ({
+      params,
+      fileName,
+    }: {
+      params: UsersReportParams;
+      fileName: string;
+    }) => {
+      openPdf(await fetchUsersReport(params), fileName);
+    },
   });
 
 const useUserMutation = <TVariables, TData>(

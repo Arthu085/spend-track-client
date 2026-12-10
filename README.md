@@ -167,9 +167,9 @@ comes from the backend fixture (5 seconds by default); on a slow machine, raise 
 
 These tests call the frontend's API functions and Zod parsers through real Axios XHR requests in
 jsdom, including credentialed cookies and CORS. They cover login, automatic refresh and rotation,
-CSRF rejection and recovery, user management, roles and permissions, profile updates, session
-revocation, logout, and API errors. They supplement the mocked unit and component tests; full browser
-behavior, cross-tab synchronization, and email delivery remain outside this suite.
+CSRF rejection and recovery, user management and its PDF report, roles and permissions, profile
+updates, session revocation, logout, and API errors. They supplement the mocked unit and component
+tests; full browser behavior, cross-tab synchronization, and email delivery remain outside this suite.
 
 ## Project rules
 
