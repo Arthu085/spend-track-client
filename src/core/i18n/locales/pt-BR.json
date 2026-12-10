@@ -267,7 +267,11 @@
       "title": "Excluir conta",
       "description": "Excluir {{name}}? Prefira inativar contas que já foram usadas. A exclusão não pode ser desfeita."
     },
-    "empty": "Nenhuma conta encontrada."
+    "empty": "Nenhuma conta encontrada.",
+    "report": {
+      "title": "Relatório de contas",
+      "includeInactive": "Imprimir contas inativas"
+    }
   },
   "creditCards": {
     "title": "Cartões de crédito",
@@ -401,6 +405,9 @@
       "delete": {
         "title": "Excluir compra",
         "description": "Excluir {{description}}? Todas as parcelas serão removidas. A exclusão não pode ser desfeita."
+      },
+      "report": {
+        "title": "Relatório de compras no cartão"
       }
     },
     "refund": {
@@ -411,6 +418,10 @@
         "title": "Excluir estorno",
         "description": "Excluir este estorno? Só estornos em faturas abertas podem ser excluídos."
       }
+    },
+    "report": {
+      "title": "Relatório de cartões de crédito",
+      "includeInactive": "Imprimir cartões arquivados"
     }
   },
   "transactions": {
@@ -521,6 +532,9 @@
       "partial": "Confirmadas: {{confirmed}}. Já realizadas: {{alreadyCompleted}}. Com falha: {{failed}}. Apenas as que falharam estão listadas abaixo.",
       "failedFallback": "Não foi possível confirmar esta transação.",
       "success": "Confirmadas: {{confirmed}}. Já realizadas: {{alreadyCompleted}}."
+    },
+    "report": {
+      "title": "Relatório de transações"
     }
   },
   "recurrences": {
@@ -678,6 +692,9 @@
       },
       "dateOutsideMonth": "Escolha uma data dentro deste mês.",
       "futureOnlyPlanned": "Uma data depois de hoje só pode ser planejada."
+    },
+    "report": {
+      "title": "Relatório de recorrências"
     }
   },
   "budgets": {
@@ -810,7 +827,11 @@
       "empty": "Nenhuma movimentação registrada."
     },
     "empty": "Nenhum investimento encontrado.",
-    "recurringContributions": "Aportes recorrentes"
+    "recurringContributions": "Aportes recorrentes",
+    "report": {
+      "title": "Relatório de investimentos",
+      "includeInactive": "Imprimir investimentos arquivados"
+    }
   },
   "transactionCategories": {
     "title": "Categorias",

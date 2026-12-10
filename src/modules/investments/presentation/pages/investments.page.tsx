@@ -8,6 +8,7 @@ import { useModalTarget } from '@/shared/forms/use-modal-target';
 import { ListPageHeader } from '@/shared/list/list-page-header';
 import { useListParams } from '@/shared/list/use-list-params';
 import { useListSorting } from '@/shared/list/use-list-sorting';
+import { PrintReportButton } from '@/shared/reports/print-report-button';
 import {
   defaultInvestmentFilters,
   investmentFiltersShape,
@@ -16,6 +17,7 @@ import {
   type Investment,
   investmentSortBySchema,
 } from '../../domain/investment.schema';
+import { investmentsReportFormOf } from '../../domain/investments-report';
 import { useInvestments } from '../../infra/investments.queries';
 import { InvestmentFormModal } from '../components/investment-form.modal';
 import {
@@ -24,6 +26,7 @@ import {
 } from '../components/investment-movement.modal';
 import { InvestmentValuationModal } from '../components/investment-valuation.modal';
 import { InvestmentsFilters } from '../components/investments-filters';
+import { InvestmentsReportModal } from '../components/investments-report.modal';
 import { InvestmentsTable } from '../components/investments-table';
 
 type EditorState =
@@ -48,6 +51,7 @@ export const InvestmentsPage = () => {
   const [editor, setEditor] = useState<EditorState | null>(null);
   const moving = useModalTarget<MovementTarget>();
   const valuating = useModalTarget<Investment>();
+  const [printing, setPrinting] = useState(false);
 
   return (
     <Flex vertical gap="middle">
@@ -64,9 +68,15 @@ export const InvestmentsPage = () => {
           </Button>
         }
         secondaryActions={
-          <ButtonLink to={RECURRING_CONTRIBUTIONS_PATH} icon={<SyncOutlined />}>
-            {t('investments.recurringContributions')}
-          </ButtonLink>
+          <>
+            <PrintReportButton onClick={() => setPrinting(true)} />
+            <ButtonLink
+              to={RECURRING_CONTRIBUTIONS_PATH}
+              icon={<SyncOutlined />}
+            >
+              {t('investments.recurringContributions')}
+            </ButtonLink>
+          </>
         }
       />
       <InvestmentsFilters listParams={listParams} />
@@ -92,6 +102,11 @@ export const InvestmentsPage = () => {
         open={valuating.open}
         investment={valuating.target}
         onClose={valuating.close}
+      />
+      <InvestmentsReportModal
+        open={printing}
+        initialValues={investmentsReportFormOf(filters)}
+        onClose={() => setPrinting(false)}
       />
     </Flex>
   );
