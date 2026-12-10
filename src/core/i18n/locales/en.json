@@ -1015,18 +1015,11 @@
       "title": "New user"
     },
     "report": {
-      "print": "Print",
       "title": "User report",
-      "submit": "Generate PDF",
       "createdPeriod": "Creation period",
       "users": "Users",
       "allUsers": "All users",
-      "includeInactive": "Print inactive users",
-      "orientation": "Orientation",
-      "orientations": {
-        "LANDSCAPE": "Landscape",
-        "PORTRAIT": "Portrait"
-      }
+      "includeInactive": "Print inactive users"
     },
     "details": {
       "title": "User details"
@@ -1185,5 +1178,17 @@
       "description": "Reload to use the latest version of the application.",
       "reload": "Reload"
     }
+  },
+  "reports": {
+    "print": "Print",
+    "submit": "Generate PDF",
+    "orientation": "Orientation",
+    "orientations": {
+      "LANDSCAPE": "Landscape",
+      "PORTRAIT": "Portrait"
+    },
+    "period": "Period",
+    "all": "All",
+    "includeInactive": "Print inactive records"
   }
 }

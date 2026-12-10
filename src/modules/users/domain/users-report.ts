@@ -1,38 +1,45 @@
-import type { Dayjs } from 'dayjs';
-import { DATE_ONLY_FORMAT } from '@/shared/date/date-only';
+import {
+  DEFAULT_REPORT_ORIENTATION,
+  type ReportFormBase,
+  type ReportParamsBase,
+  type ReportPeriod,
+  reportParamsBase,
+  reportPeriodParams,
+} from '@/shared/reports/report-options';
 
 export const USERS_REPORT_MAX_USERS = 100;
 
-export const REPORT_ORIENTATIONS = ['PORTRAIT', 'LANDSCAPE'] as const;
-
-export type ReportOrientation = (typeof REPORT_ORIENTATIONS)[number];
-
-export interface UsersReportForm {
-  createdPeriod?: [Dayjs, Dayjs] | null;
+export interface UsersReportForm extends ReportFormBase {
+  createdPeriod?: ReportPeriod;
   userUuids?: string[];
   includeInactive: boolean;
-  orientation: ReportOrientation;
 }
 
-export interface UsersReportParams {
+export interface UsersReportParams extends ReportParamsBase {
   createdFrom?: string;
   createdTo?: string;
   userUuids?: string[];
   includeInactive: boolean;
-  orientation: ReportOrientation;
-  timeZone: string;
 }
+
+export const initialUsersReportForm: UsersReportForm = {
+  includeInactive: false,
+  orientation: DEFAULT_REPORT_ORIENTATION,
+};
 
 export const toUsersReportParams = ({
   createdPeriod,
   userUuids,
   includeInactive,
-  orientation,
-}: UsersReportForm): UsersReportParams => ({
-  createdFrom: createdPeriod?.[0].format(DATE_ONLY_FORMAT),
-  createdTo: createdPeriod?.[1].format(DATE_ONLY_FORMAT),
-  userUuids,
-  includeInactive,
-  orientation,
-  timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-});
+  ...form
+}: UsersReportForm): UsersReportParams => {
+  const { from, to } = reportPeriodParams(createdPeriod);
+
+  return {
+    createdFrom: from,
+    createdTo: to,
+    userUuids,
+    includeInactive,
+    ...reportParamsBase(form),
+  };
+};

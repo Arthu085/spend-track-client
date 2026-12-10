@@ -1015,18 +1015,11 @@
       "title": "Novo usuário"
     },
     "report": {
-      "print": "Imprimir",
       "title": "Relatório de usuários",
-      "submit": "Gerar PDF",
       "createdPeriod": "Período de criação",
       "users": "Usuários",
       "allUsers": "Todos os usuários",
-      "includeInactive": "Imprimir inativos",
-      "orientation": "Orientação",
-      "orientations": {
-        "LANDSCAPE": "Paisagem",
-        "PORTRAIT": "Retrato"
-      }
+      "includeInactive": "Imprimir inativos"
     },
     "details": {
       "title": "Detalhes do usuário"
@@ -1185,5 +1178,17 @@
       "description": "Recarregue para usar a versão mais recente da aplicação.",
       "reload": "Recarregar"
     }
+  },
+  "reports": {
+    "print": "Imprimir",
+    "submit": "Gerar PDF",
+    "orientation": "Orientação",
+    "orientations": {
+      "LANDSCAPE": "Paisagem",
+      "PORTRAIT": "Retrato"
+    },
+    "period": "Período",
+    "all": "Todos",
+    "includeInactive": "Imprimir inativos"
   }
 }

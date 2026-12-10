@@ -312,6 +312,14 @@ Shared building blocks for feature pages:
   tab. Browsers allow a new tab only for a few seconds after the user's click; when the PDF takes
   longer, or pop-ups are blocked, the file is downloaded as `fileName` instead. The object URL is
   released when the tab is closed, so reloading or saving the PDF keeps working until then.
+- **Reports:** `src/shared/reports/` holds the pieces every report modal shares. `PrintReportButton`
+  goes in the page's `secondaryActions`. `ReportModal` wraps `FormModal` with the **Generate PDF**
+  button and the orientation radio, opens the PDF through `useOpenReport` (`fetchPdf`, then
+  `openPdf` with the modal title as the file name), shows errors in the error dialog, and stays
+  open with its values after a report, so another can follow. `ReportPeriodField` is the optional
+  period range picker (Enter never submits it), and `IncludeInactiveField` the inactive records
+  checkbox. `report-options.ts` converts a form to the shared query: portrait by default, because the
+  API defaults to landscape, the browser's time zone, and `from`/`to` dates.
 - **Success messages:** a mutation opts in by calling `useApiSuccessMessage()`
   (`src/shared/feedback/`) and passing its result to `onSuccess`; it shows the response's
   `meta.message` with Ant Design's `message.success`, or a generic localized message when the API
@@ -756,17 +764,14 @@ Users menu entry needs the same ability.
   confirm the displayed address before calling `PUT /users/:uuid/email-confirmation` with
   `{ email }`. The API rejects a changed address with `409`, so the operator must review it again.
   Success shows the API message and refreshes users queries; failures open the error dialog.
-- **Report:** the Print button opens a modal that generates the PDF of `GET /users/reports/list` and
-  opens it in a new tab. Every filter is optional: the creation period, up to 100 users, and whether
-  to print inactive users. The orientation is portrait unless landscape is chosen; the form always
-  sends it, because the API defaults to landscape. The users select lists inactive users only while
-  that box is checked, and unchecking it removes the inactive ones already selected. The request
-  sends the browser's time zone, which the API uses for the period and the printed dates, and repeats
-  the `userUuids` key for each user, the array format the API reads
-  (`paramsSerializer: { indexes: null }`). The modal stays open with its values after the PDF is
-  generated, so another report can follow, and on error, such as no matching users, when no tab
-  opens. The project name printed on the report is the API's `APP_NAME`, which must match
-  `VITE_APP_NAME`.
+- **Report:** the Print button opens a [report modal](#lists-and-forms) that generates the PDF of
+  `GET /users/reports/list` and opens it in a new tab. Every filter is optional: the creation
+  period, up to 100 users, and whether to print inactive users. The users select lists inactive
+  users only while that box is checked, and unchecking it removes the inactive ones already
+  selected. The request sends the browser's time zone, which the API uses for the period and the
+  printed dates, and repeats the `userUuids` key for each user, the array format the API reads
+  (`paramsSerializer: { indexes: null }`). The project name printed on the report is the API's
+  `APP_NAME`, which must match `VITE_APP_NAME`.
 - **Status and delete:** a switch activates or deactivates a user, and delete asks for
   confirmation. A delete that empties the last page moves to the previous one.
 - **Feedback:** every mutation shows the API's success message and refetches the users queries;

@@ -1,4 +1,4 @@
-import { PlusOutlined, PrinterOutlined } from '@ant-design/icons';
+import { PlusOutlined } from '@ant-design/icons';
 import { Button, Flex } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,6 +7,7 @@ import { useAbilities } from '@/modules/authorization/infra/abilities.queries';
 import { ListPageHeader } from '@/shared/list/list-page-header';
 import { useListParams } from '@/shared/list/use-list-params';
 import { useListSorting } from '@/shared/list/use-list-sorting';
+import { PrintReportButton } from '@/shared/reports/print-report-button';
 import {
   defaultUserFilters,
   userFiltersShape,
@@ -58,9 +59,7 @@ export const UsersPage = () => {
           )
         }
         secondaryActions={
-          <Button icon={<PrinterOutlined />} onClick={() => setPrinting(true)}>
-            {t('users.report.print')}
-          </Button>
+          <PrintReportButton onClick={() => setPrinting(true)} />
         }
       />
       <UsersFilters listParams={listParams} />
