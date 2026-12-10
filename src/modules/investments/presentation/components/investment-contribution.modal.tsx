@@ -1,12 +1,11 @@
-import { Form, Select, Typography } from 'antd';
+import { Form, Typography } from 'antd';
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
-import { toReferenceOptions } from '@/modules/transactions/presentation/components/reference-options';
 import { todayDateOnly } from '@/shared/date/date-only';
 import { useFeedbackModal } from '@/shared/feedback/use-feedback-modal';
 import { FormModal } from '@/shared/forms/form-modal';
+import { ReferenceSelect } from '@/shared/forms/reference-select';
 import { zodRule } from '@/shared/forms/zod-rule';
-import { MAX_PAGE_SIZE } from '@/shared/list/use-list-params';
 import {
   type InvestmentContributionForm,
   investmentContributionFormSchema,
@@ -14,8 +13,9 @@ import {
 } from '../../domain/investment-form.schemas';
 import type { Investment } from '../../domain/investment.schema';
 import {
+  investmentQuery,
+  investmentReferencesQuery,
   useCreateInvestmentMovement,
-  useInvestments,
 } from '../../infra/investments.queries';
 import { InvestmentMovementFields } from './investment-movement-fields';
 
@@ -27,10 +27,6 @@ interface InvestmentSelectProps {
 
 const InvestmentSelect = ({ preselected }: InvestmentSelectProps) => {
   const { t } = useTranslation();
-  const { data: investments } = useInvestments({
-    status: 'ACTIVE',
-    limit: MAX_PAGE_SIZE,
-  });
 
   return (
     <Form.Item
@@ -38,9 +34,12 @@ const InvestmentSelect = ({ preselected }: InvestmentSelectProps) => {
       label={t('investments.fields.investment')}
       rules={[zodRule(investmentContributionFormSchema.shape.investmentUuid)]}
     >
-      <Select
-        showSearch={{ optionFilterProp: 'label' }}
-        options={toReferenceOptions(investments?.data ?? [], preselected)}
+      <ReferenceSelect
+        listQuery={(name) =>
+          investmentReferencesQuery({ status: 'ACTIVE', name })
+        }
+        detailQuery={investmentQuery}
+        references={preselected ? [preselected] : undefined}
       />
     </Form.Item>
   );

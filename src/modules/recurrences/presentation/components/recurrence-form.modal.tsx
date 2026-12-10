@@ -2,14 +2,25 @@ import { Alert, Col, DatePicker, Form, Input, Radio, Row, Select } from 'antd';
 import dayjs from 'dayjs';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useAccounts } from '@/modules/accounts/infra/accounts.queries';
-import { useCreditCards } from '@/modules/credit-cards/infra/credit-cards.queries';
-import { useInvestments } from '@/modules/investments/infra/investments.queries';
+import {
+  accountQuery,
+  accountReferencesQuery,
+  useAccounts,
+} from '@/modules/accounts/infra/accounts.queries';
+import {
+  creditCardQuery,
+  creditCardReferencesQuery,
+  useCreditCards,
+} from '@/modules/credit-cards/infra/credit-cards.queries';
+import {
+  investmentQuery,
+  investmentReferencesQuery,
+} from '@/modules/investments/infra/investments.queries';
 import { requiredUuidSchema } from '@/modules/transactions/domain/transaction-form.schemas';
-import { toReferenceOptions } from '@/modules/transactions/presentation/components/reference-options';
 import { dateInputFormat, todayDateOnly } from '@/shared/date/date-only';
 import { useFeedbackModal } from '@/shared/feedback/use-feedback-modal';
 import { FormModal } from '@/shared/forms/form-modal';
+import { ReferenceSelect } from '@/shared/forms/reference-select';
 import { zodRule } from '@/shared/forms/zod-rule';
 import { MAX_PAGE_SIZE } from '@/shared/list/use-list-params';
 import { MoneyInput } from '@/shared/money/money-input';
@@ -59,19 +70,12 @@ const InvestmentField = () => {
   const { t } = useTranslation();
   const form = Form.useFormInstance<RecurrenceForm>();
   const autoDescription = useRef<string>(undefined);
-  const { data: investments } = useInvestments({
-    status: 'ACTIVE',
-    limit: MAX_PAGE_SIZE,
-  });
 
-  const fillDescription = (investmentUuid: string) => {
-    const name = investments?.data.find(
-      ({ uuid }) => uuid === investmentUuid,
-    )?.name;
+  const fillDescription = (name: string) => {
     const description: unknown = form.getFieldValue('description');
     const isBlank = typeof description !== 'string' || !description.trim();
 
-    if (name && (isBlank || description === autoDescription.current)) {
+    if (isBlank || description === autoDescription.current) {
       form.setFieldValue('description', name);
       autoDescription.current = name;
     }
@@ -84,10 +88,12 @@ const InvestmentField = () => {
       extra={t('recurrences.hints.investmentFixed')}
       rules={[zodRule(requiredUuidSchema)]}
     >
-      <Select
-        showSearch={{ optionFilterProp: 'label' }}
-        options={toReferenceOptions(investments?.data ?? [])}
-        onChange={fillDescription}
+      <ReferenceSelect
+        listQuery={(name) =>
+          investmentReferencesQuery({ status: 'ACTIVE', name })
+        }
+        detailQuery={investmentQuery}
+        onSelect={(_uuid, { label }) => fillDescription(label)}
       />
     </Form.Item>
   );
@@ -245,9 +251,11 @@ const RecurrenceFields = () => {
               extra={t('recurrences.hints.cardCharges')}
               rules={[zodRule(requiredUuidSchema)]}
             >
-              <Select
-                showSearch={{ optionFilterProp: 'label' }}
-                options={toReferenceOptions(cards?.data ?? [])}
+              <ReferenceSelect
+                listQuery={(name) =>
+                  creditCardReferencesQuery({ status: 'ACTIVE', name })
+                }
+                detailQuery={creditCardQuery}
               />
             </Form.Item>
           ) : (
@@ -260,9 +268,11 @@ const RecurrenceFields = () => {
               }
               rules={[zodRule(requiredUuidSchema)]}
             >
-              <Select
-                showSearch={{ optionFilterProp: 'label' }}
-                options={toReferenceOptions(accounts?.data ?? [])}
+              <ReferenceSelect
+                listQuery={(name) =>
+                  accountReferencesQuery({ status: 'ACTIVE', name })
+                }
+                detailQuery={accountQuery}
               />
             </Form.Item>
           )}

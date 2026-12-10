@@ -1,5 +1,6 @@
 import {
   keepPreviousData,
+  queryOptions,
   useMutation,
   useQuery,
   useQueryClient,
@@ -9,6 +10,7 @@ import { accountsKey } from '@/modules/accounts/infra/accounts.queries';
 import { dashboardKey } from '@/modules/dashboard/infra/dashboard.queries';
 import { recurrencesKey } from '@/modules/recurrences/infra/recurrences.keys';
 import { useApiSuccessMessage } from '@/shared/feedback/use-api-success-message';
+import { MAX_PAGE_SIZE } from '@/shared/list/use-list-params';
 import {
   cancelCreditCardPayment,
   createCreditCard,
@@ -20,6 +22,7 @@ import {
   deleteCreditCard,
   deleteCreditCardPurchase,
   deleteCreditCardRefund,
+  fetchCreditCard,
   fetchCreditCardInvoice,
   fetchCreditCardInvoices,
   fetchCreditCardPurchases,
@@ -32,12 +35,34 @@ import {
 } from './credit-cards.api';
 import { creditCardsKey } from './credit-cards.keys';
 
-export const useCreditCards = (params: CreditCardListParams = {}) =>
-  useQuery({
+export const creditCardsQuery = (params: CreditCardListParams = {}) =>
+  queryOptions({
     queryKey: [...creditCardsKey, 'list', params],
     queryFn: () => fetchCreditCards(params),
     placeholderData: keepPreviousData,
   });
+
+export const creditCardQuery = (uuid: string) =>
+  queryOptions({
+    queryKey: [...creditCardsKey, 'detail', uuid],
+    queryFn: () => fetchCreditCard(uuid),
+  });
+
+export const creditCardReferencesQuery = ({
+  name,
+  ...params
+}: CreditCardListParams = {}) =>
+  queryOptions({
+    ...creditCardsQuery({
+      limit: MAX_PAGE_SIZE,
+      ...params,
+      name: name || undefined,
+    }),
+    select: ({ data }) => data,
+  });
+
+export const useCreditCards = (params: CreditCardListParams = {}) =>
+  useQuery(creditCardsQuery(params));
 
 export const useCreditCardInvoices = (
   cardUuid: string,

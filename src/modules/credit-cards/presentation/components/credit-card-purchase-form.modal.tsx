@@ -1,21 +1,15 @@
-import {
-  Alert,
-  Col,
-  DatePicker,
-  Form,
-  Input,
-  InputNumber,
-  Row,
-  Select,
-} from 'antd';
+import { Alert, Col, DatePicker, Form, Input, InputNumber, Row } from 'antd';
 import dayjs from 'dayjs';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useTransactionCategories } from '@/modules/transaction-categories/infra/transaction-categories.queries';
-import { toReferenceOptions } from '@/modules/transactions/presentation/components/reference-options';
+import {
+  transactionCategoryQuery,
+  transactionCategoryReferencesQuery,
+} from '@/modules/transaction-categories/infra/transaction-categories.queries';
 import { dateInputFormat, todayDateOnly } from '@/shared/date/date-only';
 import { useFeedbackModal } from '@/shared/feedback/use-feedback-modal';
 import { FormModal } from '@/shared/forms/form-modal';
+import { ReferenceSelect } from '@/shared/forms/reference-select';
 import { zodRule } from '@/shared/forms/zod-rule';
 import { MAX_PAGE_SIZE } from '@/shared/list/use-list-params';
 import { MoneyInput } from '@/shared/money/money-input';
@@ -28,6 +22,8 @@ import {
 } from '../../domain/credit-card-form.schemas';
 import type { CreditCardPurchase } from '../../domain/credit-card.schema';
 import {
+  creditCardQuery,
+  creditCardReferencesQuery,
   useCreateCreditCardPurchase,
   useCreditCards,
   useUpdateCreditCardPurchase,
@@ -70,11 +66,6 @@ const PurchaseFields = ({ purchase }: { purchase?: CreditCardPurchase }) => {
     status: 'ACTIVE',
     limit: MAX_PAGE_SIZE,
   });
-  const { data: categories } = useTransactionCategories({
-    kind: 'EXPENSE',
-    status: 'ACTIVE',
-    limit: MAX_PAGE_SIZE,
-  });
   const { shape } = creditCardPurchaseFormSchema;
   const isCreating = purchase === undefined;
   const defaultCardUuid = cards?.data.find(({ isDefault }) => isDefault)?.uuid;
@@ -97,10 +88,13 @@ const PurchaseFields = ({ purchase }: { purchase?: CreditCardPurchase }) => {
         label={t('creditCards.fields.card')}
         rules={[zodRule(shape.cardUuid)]}
       >
-        <Select
-          showSearch={{ optionFilterProp: 'label' }}
+        <ReferenceSelect
           disabled={!isCreating}
-          options={toReferenceOptions(cards?.data ?? [], purchase?.card)}
+          listQuery={(name) =>
+            creditCardReferencesQuery({ status: 'ACTIVE', name })
+          }
+          detailQuery={creditCardQuery}
+          references={purchase ? [purchase.card] : undefined}
         />
       </Form.Item>
       <Form.Item
@@ -157,12 +151,16 @@ const PurchaseFields = ({ purchase }: { purchase?: CreditCardPurchase }) => {
             label={t('creditCards.fields.category')}
             rules={[zodRule(shape.categoryUuid)]}
           >
-            <Select
-              showSearch={{ optionFilterProp: 'label' }}
-              options={toReferenceOptions(
-                categories?.data ?? [],
-                purchase?.category,
-              )}
+            <ReferenceSelect
+              listQuery={(name) =>
+                transactionCategoryReferencesQuery({
+                  kind: 'EXPENSE',
+                  status: 'ACTIVE',
+                  name,
+                })
+              }
+              detailQuery={transactionCategoryQuery}
+              references={purchase ? [purchase.category] : undefined}
             />
           </Form.Item>
         </Col>

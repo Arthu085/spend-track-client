@@ -1,9 +1,16 @@
 import { Form, Input, Select } from 'antd';
 import { useTranslation } from 'react-i18next';
-import { useAccounts } from '@/modules/accounts/infra/accounts.queries';
-import { useTransactionCategories } from '@/modules/transaction-categories/infra/transaction-categories.queries';
+import {
+  accountQuery,
+  accountReferencesQuery,
+} from '@/modules/accounts/infra/accounts.queries';
+import {
+  transactionCategoryQuery,
+  transactionCategoryReferencesQuery,
+} from '@/modules/transaction-categories/infra/transaction-categories.queries';
+import { ReferenceSelect } from '@/shared/forms/reference-select';
 import { ListFiltersForm } from '@/shared/list/list-filters-form';
-import { type ListParams, MAX_PAGE_SIZE } from '@/shared/list/use-list-params';
+import type { ListParams } from '@/shared/list/use-list-params';
 import {
   TRANSACTION_DESCRIPTION_MAX_LENGTH,
   type transactionFiltersShape,
@@ -12,7 +19,6 @@ import {
   transactionStateSchema,
   transactionTypeSchema,
 } from '../../domain/transaction.schema';
-import { toReferenceOptions } from './reference-options';
 
 interface TransactionsFiltersProps {
   listParams: ListParams<typeof transactionFiltersShape>;
@@ -23,11 +29,7 @@ export const TransactionsFilters = ({
 }: TransactionsFiltersProps) => {
   const { t } = useTranslation();
   const { type } = listParams.filters;
-  const { data: accounts } = useAccounts({ limit: MAX_PAGE_SIZE });
-  const { data: categories } = useTransactionCategories({
-    kind: type === 'INCOME' || type === 'EXPENSE' ? type : undefined,
-    limit: MAX_PAGE_SIZE,
-  });
+  const kind = type === 'INCOME' || type === 'EXPENSE' ? type : undefined;
 
   return (
     <ListFiltersForm listParams={listParams}>
@@ -50,17 +52,19 @@ export const TransactionsFilters = ({
         />
       </Form.Item>
       <Form.Item name="accountUuid" label={t('transactions.fields.account')}>
-        <Select
+        <ReferenceSelect
           allowClear
-          showSearch={{ optionFilterProp: 'label' }}
-          options={toReferenceOptions(accounts?.data ?? [])}
+          listQuery={(name) => accountReferencesQuery({ name })}
+          detailQuery={accountQuery}
         />
       </Form.Item>
       <Form.Item name="categoryUuid" label={t('transactions.fields.category')}>
-        <Select
+        <ReferenceSelect
           allowClear
-          showSearch={{ optionFilterProp: 'label' }}
-          options={toReferenceOptions(categories?.data ?? [])}
+          listQuery={(name) =>
+            transactionCategoryReferencesQuery({ kind, name })
+          }
+          detailQuery={transactionCategoryQuery}
         />
       </Form.Item>
       <Form.Item

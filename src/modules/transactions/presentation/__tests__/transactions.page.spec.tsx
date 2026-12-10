@@ -351,6 +351,26 @@ describe('TransactionsPage', () => {
     });
   });
 
+  it('labels a URL account filter outside the first page through its detail route', async () => {
+    const savings = buildAccount({
+      uuid: '7b6e3d24-7777-4c3e-9f1a-1a2b3c4d5e6f',
+      name: 'Poupança',
+    });
+    const { sent } = renderTransactions(
+      { [`GET /accounts/${savings.uuid}`]: envelope(savings) },
+      `${OCTOBER_2026}&accountUuid=${savings.uuid}`,
+    );
+
+    await findRow(rent.uuid);
+    expect(
+      await within(screen.getByRole('search')).findByTitle(savings.name),
+    ).toBeInTheDocument();
+    expect(sent(`GET /accounts/${savings.uuid}`)).toHaveLength(1);
+    expect(sent('GET /transactions')[0].params).toMatchObject({
+      accountUuid: savings.uuid,
+    });
+  });
+
   it('filters the month by type', async () => {
     const { router, sent } = renderTransactions();
 
@@ -408,6 +428,51 @@ describe('TransactionsPage', () => {
     });
     await waitFor(() => {
       expect(sent('GET /transactions')).toHaveLength(2);
+    });
+  });
+
+  it('finds a category outside the first page by searching on the server', async () => {
+    const travel = buildCategory({
+      uuid: '9f8b7c6d-9999-4c3e-9f1a-1a2b3c4d5e6f',
+      name: 'Viagem',
+    });
+    const { sent } = renderTransactions({
+      'GET /transaction-categories': (config) => {
+        const { name } = (config.params ?? {}) as { name?: string };
+
+        return name ? listPage([travel]) : categoriesOf(config);
+      },
+      'POST /transactions': envelope(rent, 'Transação criada'),
+    });
+
+    const dialog = await openCreateDialog();
+    fireEvent.change(
+      within(dialog).getByLabelText(i18n.t('transactions.fields.description')),
+      { target: { value: 'Hotel' } },
+    );
+    fireEvent.change(
+      within(dialog).getByLabelText(i18n.t('transactions.fields.amount')),
+      { target: { value: '900' } },
+    );
+    const category = within(dialog).getByLabelText(
+      i18n.t('transactions.fields.category'),
+    );
+    fireEvent.mouseDown(category);
+    fireEvent.change(category, { target: { value: 'viag' } });
+    fireEvent.click(await screen.findByTitle(travel.name));
+    save(dialog);
+
+    expect(await screen.findByText('Transação criada')).toBeInTheDocument();
+    expect(
+      sent('GET /transaction-categories').map(({ params }): unknown => params),
+    ).toContainEqual({
+      kind: 'EXPENSE',
+      status: 'ACTIVE',
+      limit: 50,
+      name: 'viag',
+    });
+    expect(requestBody(sent('POST /transactions')[0])).toMatchObject({
+      categoryUuid: travel.uuid,
     });
   });
 

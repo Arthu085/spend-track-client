@@ -1,10 +1,14 @@
 import { DatePicker, Form, Select } from 'antd';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useAccounts } from '@/modules/accounts/infra/accounts.queries';
+import {
+  accountQuery,
+  accountReferencesQuery,
+  useAccounts,
+} from '@/modules/accounts/infra/accounts.queries';
 import { creatableTransactionStateSchema } from '@/modules/transactions/domain/transaction-form.schemas';
-import { toReferenceOptions } from '@/modules/transactions/presentation/components/reference-options';
 import { dateInputFormat } from '@/shared/date/date-only';
+import { ReferenceSelect } from '@/shared/forms/reference-select';
 import { zodRule } from '@/shared/forms/zod-rule';
 import { MAX_PAGE_SIZE } from '@/shared/list/use-list-params';
 import { MoneyInput } from '@/shared/money/money-input';
@@ -45,9 +49,11 @@ export const InvestmentMovementFields = ({
         label={t(`investments.movement.account.${type}`)}
         rules={[zodRule(shape.accountUuid)]}
       >
-        <Select
-          showSearch={{ optionFilterProp: 'label' }}
-          options={toReferenceOptions(accounts?.data ?? [])}
+        <ReferenceSelect
+          listQuery={(name) =>
+            accountReferencesQuery({ status: 'ACTIVE', name })
+          }
+          detailQuery={accountQuery}
         />
       </Form.Item>
       <Form.Item

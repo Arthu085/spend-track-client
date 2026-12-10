@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   type ApiResponse,
   type PaginatedResponse,
+  parseApiData,
   parseApiResponse,
   parsePaginatedResponse,
 } from '@/core/http/api-envelope';
@@ -20,6 +21,7 @@ export interface AccountListParams extends ListSortParams<
 > {
   page?: number;
   limit?: number;
+  name?: string;
   status?: RecordStatus;
 }
 
@@ -38,6 +40,12 @@ export const fetchAccounts = async (
   const response = await httpClient.get<unknown>('/accounts', { params });
 
   return parsePaginatedResponse(accountSchema, response.data);
+};
+
+export const fetchAccount = async (uuid: string): Promise<Account> => {
+  const response = await httpClient.get<unknown>(`/accounts/${uuid}`);
+
+  return parseApiData(accountSchema, response.data);
 };
 
 export const createAccount = async (

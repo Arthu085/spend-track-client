@@ -272,6 +272,23 @@ Shared building blocks for feature pages:
   title and fields do not change during the closing animation.
 - **Inputs:** `RecordStatusSelect` offers the shared `ACTIVE`/`INACTIVE` record status
   (`src/shared/domain/`) with localized labels.
+- **Reference selects:** `ReferenceSelect` (`src/shared/forms/`) picks records of an API list
+  (`{ uuid, name }` items) as a `Form.Item` child, single or with `mode="multiple"`, and passes the
+  usual Select props through. It searches on the server: the typed term is trimmed and debounced
+  by `REFERENCE_SEARCH_DEBOUNCE_MS` (300 ms, through `useDebouncedValue` in `src/shared/hooks/`),
+  an empty term shows the first page, the previous results stay while the next load, and the
+  dropdown shows a loading or no-results state. It takes TanStack `queryOptions` factories, not
+  hooks: `listQuery(search)` returns the items, and `detailQuery(uuid)` loads one record. Labels of
+  selected values survive later searches; a selected value the select has never listed (a URL
+  filter, an edited record outside the first page) is labeled through `detailQuery` once the first
+  page has loaded. `references` supplies records whose labels are already known, such as an edited
+  record's inactive account, which detail routes refuse; they are also offered while the search is
+  empty. `exclude` hides values chosen in other fields. Each financial module's `infra/*.queries.ts`
+  exports the factories, as accounts do: `accountsQuery(params)` for the list and
+  `accountQuery(uuid)` for one record, which the `use*` hooks build on so query keys and
+  invalidation stay the same, and `accountReferencesQuery(params)`, the list for selects, which adds
+  the `name` search to the screen's fixed filters (such as `status: 'ACTIVE'` or a category kind)
+  and requests `MAX_PAGE_SIZE` items.
 - **Success messages:** a mutation opts in by calling `useApiSuccessMessage()`
   (`src/shared/feedback/`) and passing its result to `onSuccess`; it shows the response's
   `meta.message` with Ant Design's `message.success`, or a generic localized message when the API
@@ -467,8 +484,9 @@ accounts column sorts by the source account's name and the category column by it
 - **Form:** one `FormModal` creates and edits. The type (income, expense, or transfer) is fixed after
   creation and decides the fields: income and expenses need a category of the same kind, transfers
   a destination account other than the source. Account and category selects offer active records
-  only (keeping the transaction's current one when it is inactive), loading the first 50 of each
-  (the API's page cap), and a new transaction starts
+  only (keeping the transaction's current one when it is inactive) and search them on the server
+  with `ReferenceSelect`, so records beyond the API's page cap of 50 can be found, and a new
+  transaction starts
   from today's date and the default active account, which stays changeable. A new transaction is
   planned or already completed; the effective date of a completed one defaults to its date on the
   API when left empty.
