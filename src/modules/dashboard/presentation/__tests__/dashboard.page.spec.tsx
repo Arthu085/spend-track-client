@@ -39,6 +39,7 @@ import type {
 } from '../../domain/dashboard.schema';
 import { dashboardCardTitles } from '../components/dashboard-card-titles';
 import { formatMonthLabel } from '@/shared/date/month-ref';
+import { financialAbilities } from '@/test/financial-abilities';
 
 const sessionUser: UserDetail = {
   uuid: '6f1c2a54-2d0e-4a4b-9a43-2f1f1d7c9b10',
@@ -125,7 +126,7 @@ const renderDashboard = (
   const requests = stubHttpRoutes(httpClient, {
     'GET /auth/csrf': csrfResponse('csrf-token'),
     'GET /users/me': envelope(sessionUser),
-    'GET /users/me/abilities': envelope([]),
+    'GET /users/me/abilities': envelope(financialAbilities),
     'GET /users/me/change-requests': envelope([]),
     'GET /dashboard': (config) => envelope(monthOf(config)),
     'GET /preferences': envelope(preferences),

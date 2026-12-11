@@ -3,6 +3,7 @@ import { Button, Flex } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useModalTarget } from '@/shared/forms/use-modal-target';
+import { useCan } from '@/modules/authorization/infra/abilities.queries';
 import { ListPageHeader } from '@/shared/list/list-page-header';
 import { useListParams } from '@/shared/list/use-list-params';
 import { useListSorting } from '@/shared/list/use-list-sorting';
@@ -27,6 +28,7 @@ import { RecurrencesTable } from '../components/recurrences-table';
 
 export const RecurrencesPage = () => {
   const { t } = useTranslation();
+  const can = useCan();
   const listParams = useListParams(
     recurrenceFiltersShape,
     defaultRecurrenceFilters,
@@ -50,13 +52,15 @@ export const RecurrencesPage = () => {
       <ListPageHeader
         title={t('recurrences.title')}
         primaryAction={
-          <Button
-            type="primary"
-            icon={<PlusOutlined />}
-            onClick={() => setCreating(true)}
-          >
-            {t('recurrences.create.title')}
-          </Button>
+          can('CREATE', 'RECURRENCE') && (
+            <Button
+              type="primary"
+              icon={<PlusOutlined />}
+              onClick={() => setCreating(true)}
+            >
+              {t('recurrences.create.title')}
+            </Button>
+          )
         }
         secondaryActions={
           <PrintReportButton onClick={() => setPrinting(true)} />

@@ -2,6 +2,7 @@ import { PlusOutlined } from '@ant-design/icons';
 import { Button, Card, Flex } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useCan } from '@/modules/authorization/infra/abilities.queries';
 import { usePreferences } from '@/modules/preferences/infra/preferences.queries';
 import { PageLoader } from '@/shared/components/page-loader';
 import { todayDateOnly } from '@/shared/date/date-only';
@@ -43,6 +44,7 @@ const TransactionsOfMonth = ({
   onMonthChange,
 }: TransactionsOfMonthProps) => {
   const { t } = useTranslation();
+  const can = useCan();
   const listParams = useListParams(transactionFiltersShape);
   const listSorting = useListSorting(transactionSortBySchema);
   const { page, limit, filters } = listParams;
@@ -62,13 +64,15 @@ const TransactionsOfMonth = ({
       <ListPageHeader
         title={t('transactions.title')}
         primaryAction={
-          <Button
-            type="primary"
-            icon={<PlusOutlined />}
-            onClick={() => editor.show()}
-          >
-            {t('transactions.create.title')}
-          </Button>
+          can('CREATE', 'TRANSACTION') && (
+            <Button
+              type="primary"
+              icon={<PlusOutlined />}
+              onClick={() => editor.show()}
+            >
+              {t('transactions.create.title')}
+            </Button>
+          )
         }
         secondaryActions={
           <PrintReportButton onClick={() => setPrinting(true)} />

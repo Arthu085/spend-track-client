@@ -1,4 +1,4 @@
-import { Outlet } from 'react-router';
+import { Navigate, Outlet } from 'react-router';
 import { ForbiddenPage } from '@/core/pages/forbidden.page';
 import { PageLoader } from '@/shared/components/page-loader';
 import { type Ability, hasAbility } from '../../domain/ability.schema';
@@ -6,9 +6,10 @@ import { useAbilities } from '../../infra/abilities.queries';
 
 interface AbilityGuardProps {
   ability: Ability;
+  redirectTo?: string;
 }
 
-export const AbilityGuard = ({ ability }: AbilityGuardProps) => {
+export const AbilityGuard = ({ ability, redirectTo }: AbilityGuardProps) => {
   const { data: abilities, isPending, isError, error } = useAbilities();
 
   if (isPending) {
@@ -20,7 +21,11 @@ export const AbilityGuard = ({ ability }: AbilityGuardProps) => {
   }
 
   if (!hasAbility(abilities, ability)) {
-    return <ForbiddenPage />;
+    return redirectTo ? (
+      <Navigate to={redirectTo} replace />
+    ) : (
+      <ForbiddenPage />
+    );
   }
 
   return <Outlet />;

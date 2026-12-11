@@ -16,6 +16,7 @@ import {
   stubHttpRoutes,
 } from '@/test/http-stub';
 import { renderRoute } from '@/test/render-route';
+import { financialAbilities } from '@/test/financial-abilities';
 
 const user: UserDetail = {
   uuid: '6f1c2a54-2d0e-4a4b-9a43-2f1f1d7c9b10',
@@ -43,7 +44,7 @@ const envelope = (data: unknown) => ({ status: 200, data: { data, meta: {} } });
 
 const layoutRoutes = {
   ...dashboardRoutes,
-  'GET /users/me/abilities': envelope([]),
+  'GET /users/me/abilities': envelope(financialAbilities),
   'GET /users/me/change-requests': envelope([]),
 };
 

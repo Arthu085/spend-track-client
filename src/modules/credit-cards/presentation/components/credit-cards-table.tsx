@@ -17,6 +17,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { PaginatedResponse } from '@/core/http/api-envelope';
 import { creditCardInvoicesPath } from '@/core/router/app-routes';
+import { useCan } from '@/modules/authorization/infra/abilities.queries';
 import { IconActionButton } from '@/shared/components/icon-action-button';
 import { PendingOperationsModal } from '@/shared/components/pending-operations.modal';
 import { useArchiveWithPendingOperations } from '@/shared/components/use-archive-with-pending-operations';
@@ -53,6 +54,7 @@ export const CreditCardsTable = ({
 }: CreditCardsTableProps) => {
   const { t } = useTranslation();
   const { showError } = useFeedbackModal();
+  const can = useCan();
   const { page, limit, setPagination } = listParams;
   const statusMutation = useUpdateCreditCardStatus();
   const deleteMutation = useDeleteCreditCard();
@@ -127,28 +129,30 @@ export const CreditCardsTable = ({
       ...listSorting.columnSorting('status'),
       render: (_, { uuid, name, status, statusLabel }) => (
         <Space>
-          <Switch
-            size="small"
-            aria-label={t('creditCards.actions.toggleStatus', { name })}
-            checked={status === 'ACTIVE'}
-            loading={
-              archiveFlow.isChecking(uuid) ||
-              (statusMutation.isPending &&
-                statusMutation.variables.uuid === uuid)
-            }
-            onChange={(checked) => {
-              if (checked) {
-                statusMutation.mutate(
-                  { uuid, status: 'ACTIVE' },
-                  { onError: showError },
-                );
-
-                return;
+          {can('UPDATE', 'CREDIT_CARD') && (
+            <Switch
+              size="small"
+              aria-label={t('creditCards.actions.toggleStatus', { name })}
+              checked={status === 'ACTIVE'}
+              loading={
+                archiveFlow.isChecking(uuid) ||
+                (statusMutation.isPending &&
+                  statusMutation.variables.uuid === uuid)
               }
+              onChange={(checked) => {
+                if (checked) {
+                  statusMutation.mutate(
+                    { uuid, status: 'ACTIVE' },
+                    { onError: showError },
+                  );
 
-              archiveFlow.requestArchive({ uuid, name });
-            }}
-          />
+                  return;
+                }
+
+                archiveFlow.requestArchive({ uuid, name });
+              }}
+            />
+          )}
           {statusLabel}
         </Space>
       ),
@@ -164,34 +168,38 @@ export const CreditCardsTable = ({
           >
             <FileTextOutlined /> {t('creditCards.invoices.title')}
           </Link>
-          <IconActionButton
-            size="small"
-            icon={<EditOutlined />}
-            label={t('creditCards.actions.edit', { name: card.name })}
-            disabled={card.status === 'INACTIVE'}
-            onClick={() => onEdit(card)}
-          />
-          <Popconfirm
-            title={t('creditCards.delete.title')}
-            description={t('creditCards.delete.description', {
-              name: card.name,
-            })}
-            okText={t('common.delete')}
-            cancelText={t('common.cancel')}
-            okButtonProps={{ danger: true }}
-            onConfirm={() => removeCard(card.uuid)}
-          >
+          {can('UPDATE', 'CREDIT_CARD') && (
             <IconActionButton
               size="small"
-              danger
-              icon={<DeleteOutlined />}
-              label={t('creditCards.actions.delete', { name: card.name })}
-              loading={
-                deleteMutation.isPending &&
-                deleteMutation.variables === card.uuid
-              }
+              icon={<EditOutlined />}
+              label={t('creditCards.actions.edit', { name: card.name })}
+              disabled={card.status === 'INACTIVE'}
+              onClick={() => onEdit(card)}
             />
-          </Popconfirm>
+          )}
+          {can('DELETE', 'CREDIT_CARD') && (
+            <Popconfirm
+              title={t('creditCards.delete.title')}
+              description={t('creditCards.delete.description', {
+                name: card.name,
+              })}
+              okText={t('common.delete')}
+              cancelText={t('common.cancel')}
+              okButtonProps={{ danger: true }}
+              onConfirm={() => removeCard(card.uuid)}
+            >
+              <IconActionButton
+                size="small"
+                danger
+                icon={<DeleteOutlined />}
+                label={t('creditCards.actions.delete', { name: card.name })}
+                loading={
+                  deleteMutation.isPending &&
+                  deleteMutation.variables === card.uuid
+                }
+              />
+            </Popconfirm>
+          )}
         </Space>
       ),
     },

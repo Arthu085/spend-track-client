@@ -20,6 +20,10 @@ import {
 } from '@/test/list-sorting';
 import { renderRoute } from '@/test/render-route';
 import type { Account } from '../../domain/account.schema';
+import {
+  financialAbilities,
+  financialAbilitiesWithout,
+} from '@/test/financial-abilities';
 
 const sessionUser: UserDetail = {
   uuid: '6f1c2a54-2d0e-4a4b-9a43-2f1f1d7c9b10',
@@ -74,7 +78,7 @@ const renderAccounts = (
   const requests = stubHttpRoutes(httpClient, {
     'GET /auth/csrf': csrfResponse('csrf-token'),
     'GET /users/me': envelope(sessionUser),
-    'GET /users/me/abilities': envelope([]),
+    'GET /users/me/abilities': envelope(financialAbilities),
     'GET /users/me/change-requests': envelope([]),
     'GET /accounts': listPage([checking]),
     ...routes,
@@ -100,6 +104,28 @@ const findRow = (uuid: string) =>
   });
 
 describe('AccountsPage', () => {
+  it('hides the actions the user has no ability for', async () => {
+    renderAccounts({
+      'GET /users/me/abilities': envelope(
+        financialAbilitiesWithout(
+          { action: 'CREATE', subject: 'ACCOUNT' },
+          { action: 'UPDATE', subject: 'ACCOUNT' },
+          { action: 'DELETE', subject: 'ACCOUNT' },
+        ),
+      ),
+    });
+    const row = await findRow(checking.uuid);
+
+    expect(
+      screen.getByRole('button', { name: new RegExp(i18n.t('reports.print')) }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: i18n.t('accounts.create.title') }),
+    ).not.toBeInTheDocument();
+    expect(within(row).queryByRole('switch')).not.toBeInTheDocument();
+    expect(within(row).queryAllByRole('button')).toHaveLength(0);
+  });
+
   it('sorts accounts on the server while keeping filters and other parameters', async () => {
     const { router, sent } = renderAccounts(
       {},

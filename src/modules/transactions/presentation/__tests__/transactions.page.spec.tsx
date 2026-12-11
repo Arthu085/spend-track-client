@@ -23,6 +23,7 @@ import {
 } from '@/test/http-stub';
 import { renderRoute } from '@/test/render-route';
 import type { Transaction } from '../../domain/transaction.schema';
+import { financialAbilities } from '@/test/financial-abilities';
 
 const sessionUser: UserDetail = {
   uuid: '6f1c2a54-2d0e-4a4b-9a43-2f1f1d7c9b10',
@@ -177,7 +178,7 @@ const renderTransactions = (
   const requests = stubHttpRoutes(httpClient, {
     'GET /auth/csrf': csrfResponse('csrf-token'),
     'GET /users/me': envelope(sessionUser),
-    'GET /users/me/abilities': envelope([]),
+    'GET /users/me/abilities': envelope(financialAbilities),
     'GET /users/me/change-requests': envelope([]),
     'GET /preferences': envelope(preferences),
     'GET /accounts': listPage([nubank, wallet]),

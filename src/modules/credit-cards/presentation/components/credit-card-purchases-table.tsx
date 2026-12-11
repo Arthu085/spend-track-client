@@ -15,6 +15,7 @@ import {
 } from 'antd';
 import { useTranslation } from 'react-i18next';
 import type { PaginatedResponse } from '@/core/http/api-envelope';
+import { useCan } from '@/modules/authorization/infra/abilities.queries';
 import { IconActionButton } from '@/shared/components/icon-action-button';
 import { formatDateOnly } from '@/shared/date/date-only';
 import { useFeedbackModal } from '@/shared/feedback/use-feedback-modal';
@@ -55,6 +56,8 @@ export const CreditCardPurchasesTable = ({
 }: CreditCardPurchasesTableProps) => {
   const { t, i18n } = useTranslation();
   const { showError } = useFeedbackModal();
+  const can = useCan();
+  const canDelete = can('DELETE', 'CREDIT_CARD');
   const { page, limit, setPagination } = listParams;
   const deleteMutation = useDeleteCreditCardPurchase();
   const deleteRefundMutation = useDeleteCreditCardRefund();
@@ -120,34 +123,35 @@ export const CreditCardPurchasesTable = ({
     {
       title: t('creditCards.fields.actions'),
       key: 'actions',
-      render: (_, refund) => (
-        <Popconfirm
-          title={t('creditCards.refund.delete.title')}
-          description={t('creditCards.refund.delete.description')}
-          okText={t('common.delete')}
-          cancelText={t('common.cancel')}
-          okButtonProps={{ danger: true }}
-          onConfirm={() => {
-            deleteRefundMutation.mutate(
-              { purchaseUuid: purchase.uuid, refundUuid: refund.uuid },
-              { onError: showError },
-            );
-          }}
-        >
-          <IconActionButton
-            size="small"
-            danger
-            icon={<DeleteOutlined />}
-            label={t('creditCards.actions.deleteRefund', {
-              date: formatDate(refund.date),
-            })}
-            loading={
-              deleteRefundMutation.isPending &&
-              deleteRefundMutation.variables.refundUuid === refund.uuid
-            }
-          />
-        </Popconfirm>
-      ),
+      render: (_, refund) =>
+        canDelete && (
+          <Popconfirm
+            title={t('creditCards.refund.delete.title')}
+            description={t('creditCards.refund.delete.description')}
+            okText={t('common.delete')}
+            cancelText={t('common.cancel')}
+            okButtonProps={{ danger: true }}
+            onConfirm={() => {
+              deleteRefundMutation.mutate(
+                { purchaseUuid: purchase.uuid, refundUuid: refund.uuid },
+                { onError: showError },
+              );
+            }}
+          >
+            <IconActionButton
+              size="small"
+              danger
+              icon={<DeleteOutlined />}
+              label={t('creditCards.actions.deleteRefund', {
+                date: formatDate(refund.date),
+              })}
+              loading={
+                deleteRefundMutation.isPending &&
+                deleteRefundMutation.variables.refundUuid === refund.uuid
+              }
+            />
+          </Popconfirm>
+        ),
     },
   ];
 
@@ -226,23 +230,26 @@ export const CreditCardPurchasesTable = ({
 
         return (
           <Space>
-            <IconActionButton
-              size="small"
-              icon={<EditOutlined />}
-              label={t('creditCards.actions.editPurchase', {
-                description,
-              })}
-              onClick={() => onEdit(purchase)}
-            />
-            {isPositiveMoney(purchase.refundableAmount) && (
+            {can('UPDATE', 'CREDIT_CARD') && (
               <IconActionButton
                 size="small"
-                icon={<RollbackOutlined />}
-                label={t('creditCards.actions.refund', { description })}
-                onClick={() => onRefund(purchase)}
+                icon={<EditOutlined />}
+                label={t('creditCards.actions.editPurchase', {
+                  description,
+                })}
+                onClick={() => onEdit(purchase)}
               />
             )}
-            {purchase.deletable && (
+            {can('CREATE', 'CREDIT_CARD') &&
+              isPositiveMoney(purchase.refundableAmount) && (
+                <IconActionButton
+                  size="small"
+                  icon={<RollbackOutlined />}
+                  label={t('creditCards.actions.refund', { description })}
+                  onClick={() => onRefund(purchase)}
+                />
+              )}
+            {canDelete && purchase.deletable && (
               <Popconfirm
                 title={t('creditCards.purchases.delete.title')}
                 description={t('creditCards.purchases.delete.description', {

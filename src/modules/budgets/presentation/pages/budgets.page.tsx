@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getApiErrorMessage } from '@/core/http/api-error';
+import { useCan } from '@/modules/authorization/infra/abilities.queries';
 import { useDashboard } from '@/modules/dashboard/infra/dashboard.queries';
 import { BudgetCard } from '@/modules/dashboard/presentation/components/budget.card';
 import { usePreferences } from '@/modules/preferences/infra/preferences.queries';
@@ -64,6 +65,9 @@ const BudgetOfMonth = ({
   const { message } = App.useApp();
   const queryClient = useQueryClient();
   const { showError, confirmWarning } = useFeedbackModal();
+  const can = useCan();
+  const canSave = can('UPDATE', 'BUDGET');
+  const canDelete = can('DELETE', 'BUDGET');
   const budgetQuery = useBudget(month);
   const dashboardQuery = useDashboard(month);
   const deleteMutation = useDeleteBudget();
@@ -125,41 +129,47 @@ const BudgetOfMonth = ({
             current={currentMonth}
             onChange={onMonthChange}
           />
-          {budget && (
+          {budget && (canSave || canDelete) && (
             <Flex gap="small" wrap>
               {configured ? (
                 <>
-                  <Button
-                    type="primary"
-                    icon={<EditOutlined />}
-                    onClick={() => setDraft(draftOf(budget))}
-                  >
-                    {t('budgets.actions.edit')}
-                  </Button>
-                  <Button
-                    danger
-                    icon={<DeleteOutlined />}
-                    loading={deleteMutation.isPending}
-                    onClick={confirmDelete}
-                  >
-                    {t('budgets.actions.delete')}
-                  </Button>
+                  {canSave && (
+                    <Button
+                      type="primary"
+                      icon={<EditOutlined />}
+                      onClick={() => setDraft(draftOf(budget))}
+                    >
+                      {t('budgets.actions.edit')}
+                    </Button>
+                  )}
+                  {canDelete && (
+                    <Button
+                      danger
+                      icon={<DeleteOutlined />}
+                      loading={deleteMutation.isPending}
+                      onClick={confirmDelete}
+                    >
+                      {t('budgets.actions.delete')}
+                    </Button>
+                  )}
                 </>
               ) : (
-                <>
-                  <Button type="primary" onClick={() => setDraft(emptyDraft)}>
-                    {t('budgets.actions.create')}
-                  </Button>
-                  <Button
-                    icon={<CopyOutlined />}
-                    loading={copying}
-                    onClick={() => {
-                      copyPreviousMonth().catch(showError);
-                    }}
-                  >
-                    {t('budgets.actions.copyPrevious')}
-                  </Button>
-                </>
+                canSave && (
+                  <>
+                    <Button type="primary" onClick={() => setDraft(emptyDraft)}>
+                      {t('budgets.actions.create')}
+                    </Button>
+                    <Button
+                      icon={<CopyOutlined />}
+                      loading={copying}
+                      onClick={() => {
+                        copyPreviousMonth().catch(showError);
+                      }}
+                    >
+                      {t('budgets.actions.copyPrevious')}
+                    </Button>
+                  </>
+                )
               )}
             </Flex>
           )}

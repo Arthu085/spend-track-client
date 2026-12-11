@@ -198,7 +198,7 @@ subjects. Permission schemas and grouping accept new nonempty action and subject
 without a frontend catalog change.
 
 `AbilityGuard` wraps routes that need an ability: it shows a loader while abilities load, the
-forbidden page when the user lacks the ability, and the route otherwise. A failed initial abilities query
+forbidden page when the user lacks the ability (or redirects to `redirectTo` when given), and the route otherwise. A failed initial abilities query
 is thrown to the route error boundary. `useRoles()` reads `GET /roles` (`READ` on `ROLE`), and
 `RoleSelect` offers those roles with their localized labels and explicit loading and error states.
 User forms offer active roles and retain assigned inactive roles visibly; inactive roles can be
@@ -223,9 +223,10 @@ user menu also links to the change requests page, and a dot on the user's name a
 change requests. Menu
 entries are declared in `sidebar/navigation.ts` as titled sections (`navigationSections`), with shared user
 and the user, role, and finance page metadata in `core/router/page-metadata.ts` also used by home
-shortcuts. For every signed-in user, General holds Home and the dashboard; Cash flow lists transactions, recurrences,
+shortcuts. General holds Home and the dashboard; Cash flow lists transactions, recurrences,
 and budgets; Accounts and cards lists accounts, credit cards, and card purchases; Investments and Settings hold the
-investments and financial settings pages. Administration lists the ability-filtered Users and Roles entries. An entry with an `ability` is shown only when the
+investments and financial settings pages. Financial entries need `READ` on their subject (see
+[Financial abilities](#financial-abilities)); Home and financial settings are shown to every signed-in user. Administration lists the ability-filtered Users and Roles entries. An entry with an `ability` is shown only when the
 user has it, and while abilities load, only entries without one are shown; a section with no visible
 entry is hidden. In the expanded menu each section is a collapsible submenu: clicking its title
 shows or hides its entries, several sections can be open at once, and the section holding the
@@ -343,8 +344,9 @@ Shared building blocks for feature pages:
 ### Financial data
 
 Every signed-in user, including an admin, sees only their own accounts, personal categories,
-preferences, and dashboard; the API enforces this and answers `404` for another user's records, so
-financial pages need no ability guard. Amounts travel as decimal strings in BRL (`"1020.80"`, up to
+preferences, and dashboard; the API enforces this and answers `404` for another user's records.
+Abilities decide which financial modules a user reaches, as described in
+[Financial abilities](#financial-abilities). Amounts travel as decimal strings in BRL (`"1020.80"`, up to
 two decimals) and stay strings in the client: `moneySchema` validates them (`positiveMoneyInputSchema`
 for amounts that must be greater than zero, `nonNegativeMoneyInputSchema` for zero or more), `MoneyText` formats them with `Intl.NumberFormat` and
 marks negative values (`signed` also shows the sign and marks positive values), and `MoneyInput` edits them in string mode so
@@ -356,11 +358,41 @@ date picker the day order of the current language, and `todayDateOnly` gives tod
 keeps the month in the URL (`?year=2026&month=11`) and returns a paginated list to its first page
 (`shared/date/`).
 
+### Financial abilities
+
+Each financial module has an ability subject, and the API checks it on every route by HTTP method:
+`GET` needs `READ`, `POST` needs `CREATE` and `READ`, `PATCH` and `PUT` need `UPDATE` and `READ`, and
+`DELETE` needs `DELETE` and `READ` (report PDFs are `GET`s and need `READ`). A missing ability is a
+`403` whose message `getApiErrorMessage` shows like any other API error. Financial settings
+preferences need no ability.
+
+| Subject                | Pages and API routes                                                           |
+| ---------------------- | ------------------------------------------------------------------------------ |
+| `DASHBOARD`            | `/` and `GET /dashboard`                                                       |
+| `TRANSACTION`          | `/transactions`, transactions, pending confirmations, and bulk confirmation    |
+| `RECURRENCE`           | `/recurrences`, recurrences, occurrences, and saving plans                     |
+| `BUDGET`               | `/budgets` and `/budgets/:year/:month`                                         |
+| `INVESTMENT`           | `/investments`, `/investments/:uuid/movements`, movements, and valuations      |
+| `ACCOUNT`              | `/accounts` and accounts                                                       |
+| `CREDIT_CARD`          | `/credit-cards`, its invoices, `/credit-card-purchases`, payments, and refunds |
+| `TRANSACTION_CATEGORY` | The categories panel of `/settings` and `/transaction-categories`              |
+
+Each financial page route sits behind `AbilityGuard` with `READ` on its subject, and its menu entry
+and home shortcut need the same ability. Without `READ` on `DASHBOARD`, `/` (where sign-in lands)
+redirects to `/home` instead of showing the forbidden page. `/settings` stays open to everyone, and
+its categories panel needs `READ` on `TRANSACTION_CATEGORY`. Page actions follow the API rule:
+`useCan()` (`authorization/infra/abilities.queries.ts`) returns `can(action, subject)`, which for an
+action other than `READ` also requires `READ` on the subject. Create buttons and actions that post a
+record (contributions, withdrawals, valuations, refunds, invoice payments) need `CREATE`; edit
+buttons, status switches, and state changes (complete, cancel, pause, end, confirm or skip an
+occurrence, cancel a payment, save a budget) need `UPDATE`; delete buttons need `DELETE`. Actions the
+user cannot perform are hidden, and print buttons stay on every page the user can read.
+
 ### Home
 
 `/home` greets the user by name and shows a card linking to each page they can reach, declared in
-`home-shortcuts.ts`: the dashboard, transactions, recurrences, budgets, investments, accounts, credit cards, card purchases, and financial settings for everyone, Users and Roles
-with the same abilities as their menu entries, My account for everyone, and Change requests only for
+`home-shortcuts.ts`: the dashboard, transactions, recurrences, budgets, investments, accounts, credit cards, card purchases, Users,
+and Roles with the same abilities as their menu entries, financial settings and My account for everyone, and Change requests only for
 a user holding `ADMIN`, with the pending count. Its shortcut grid shows a skeleton until the initial
 abilities query settles, so late permission-based entries do not move existing shortcuts.
 
