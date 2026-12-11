@@ -991,7 +991,15 @@
     "subjects": {
       "USER": "Usuários",
       "ROLE": "Perfis",
-      "ABILITY": "Permissões"
+      "ABILITY": "Permissões",
+      "ACCOUNT": "Contas",
+      "TRANSACTION": "Transações",
+      "TRANSACTION_CATEGORY": "Categorias de transação",
+      "RECURRENCE": "Recorrências",
+      "CREDIT_CARD": "Cartões de crédito",
+      "INVESTMENT": "Investimentos",
+      "BUDGET": "Orçamentos",
+      "DASHBOARD": "Painel"
     },
     "noAbilities": "Nenhuma permissão."
   },
