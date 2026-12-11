@@ -3,6 +3,7 @@ import { Button, Flex } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppRoutes } from '@/core/router/app-routes';
+import { useCan } from '@/modules/authorization/infra/abilities.queries';
 import { ButtonLink } from '@/shared/components/button-link';
 import { useModalTarget } from '@/shared/forms/use-modal-target';
 import { ListPageHeader } from '@/shared/list/list-page-header';
@@ -36,6 +37,7 @@ const RECURRING_CONTRIBUTIONS_PATH = `${AppRoutes.RECURRENCES}?type=INVESTMENT_C
 
 export const InvestmentsPage = () => {
   const { t } = useTranslation();
+  const can = useCan();
   const listParams = useListParams(
     investmentFiltersShape,
     defaultInvestmentFilters,
@@ -59,23 +61,27 @@ export const InvestmentsPage = () => {
         title={t('investments.title')}
         description={t('investments.description')}
         primaryAction={
-          <Button
-            type="primary"
-            icon={<PlusOutlined />}
-            onClick={() => setEditor({ mode: 'create' })}
-          >
-            {t('investments.create.title')}
-          </Button>
+          can('CREATE', 'INVESTMENT') && (
+            <Button
+              type="primary"
+              icon={<PlusOutlined />}
+              onClick={() => setEditor({ mode: 'create' })}
+            >
+              {t('investments.create.title')}
+            </Button>
+          )
         }
         secondaryActions={
           <>
             <PrintReportButton onClick={() => setPrinting(true)} />
-            <ButtonLink
-              to={RECURRING_CONTRIBUTIONS_PATH}
-              icon={<SyncOutlined />}
-            >
-              {t('investments.recurringContributions')}
-            </ButtonLink>
+            {can('READ', 'RECURRENCE') && (
+              <ButtonLink
+                to={RECURRING_CONTRIBUTIONS_PATH}
+                icon={<SyncOutlined />}
+              >
+                {t('investments.recurringContributions')}
+              </ButtonLink>
+            )}
           </>
         }
       />

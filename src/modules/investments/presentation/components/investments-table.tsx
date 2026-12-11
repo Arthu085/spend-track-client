@@ -11,6 +11,7 @@ import { Popconfirm, Space, Switch, type TableColumnsType } from 'antd';
 import { useTranslation } from 'react-i18next';
 import type { PaginatedResponse } from '@/core/http/api-envelope';
 import { investmentMovementsPath } from '@/core/router/app-routes';
+import { useCan } from '@/modules/authorization/infra/abilities.queries';
 import { IconActionButton } from '@/shared/components/icon-action-button';
 import { IconActionLink } from '@/shared/components/icon-action-link';
 import { PendingOperationsModal } from '@/shared/components/pending-operations.modal';
@@ -33,6 +34,7 @@ import {
   useUpdateInvestmentStatus,
 } from '../../infra/investments.queries';
 import { InvestmentProgress } from './investment-progress';
+import { investmentMovementDependencies } from './investment-movement.dependencies';
 
 interface InvestmentsTableProps {
   query: UseQueryResult<PaginatedResponse<Investment>>;
@@ -53,6 +55,10 @@ export const InvestmentsTable = ({
 }: InvestmentsTableProps) => {
   const { t } = useTranslation();
   const { showError } = useFeedbackModal();
+  const can = useCan();
+  const canCreate = can('CREATE', 'INVESTMENT');
+  const canMove = can('CREATE', 'INVESTMENT', investmentMovementDependencies);
+  const canUpdate = can('UPDATE', 'INVESTMENT');
   const { page, limit, setPagination } = listParams;
   const statusMutation = useUpdateInvestmentStatus();
   const deleteMutation = useDeleteInvestment();
@@ -125,28 +131,30 @@ export const InvestmentsTable = ({
       ...listSorting.columnSorting('status'),
       render: (_, { uuid, name, status, statusLabel }) => (
         <Space>
-          <Switch
-            size="small"
-            aria-label={t('investments.actions.toggleStatus', { name })}
-            checked={status === 'ACTIVE'}
-            loading={
-              archiveFlow.isChecking(uuid) ||
-              (statusMutation.isPending &&
-                statusMutation.variables.uuid === uuid)
-            }
-            onChange={(checked) => {
-              if (checked) {
-                statusMutation.mutate(
-                  { uuid, status: 'ACTIVE' },
-                  { onError: showError },
-                );
-
-                return;
+          {canUpdate && (
+            <Switch
+              size="small"
+              aria-label={t('investments.actions.toggleStatus', { name })}
+              checked={status === 'ACTIVE'}
+              loading={
+                archiveFlow.isChecking(uuid) ||
+                (statusMutation.isPending &&
+                  statusMutation.variables.uuid === uuid)
               }
+              onChange={(checked) => {
+                if (checked) {
+                  statusMutation.mutate(
+                    { uuid, status: 'ACTIVE' },
+                    { onError: showError },
+                  );
 
-              archiveFlow.requestArchive({ uuid, name });
-            }}
-          />
+                  return;
+                }
+
+                archiveFlow.requestArchive({ uuid, name });
+              }}
+            />
+          )}
           {statusLabel}
         </Space>
       ),
@@ -160,53 +168,60 @@ export const InvestmentsTable = ({
 
         return (
           <Space wrap>
-            {actionButton(
-              t('investments.actions.contribute', { name }),
-              <PlusCircleOutlined />,
-              () => onMove(investment, 'CONTRIBUTION'),
-              archived,
-            )}
-            {actionButton(
-              t('investments.actions.withdraw', { name }),
-              <MinusCircleOutlined />,
-              () => onMove(investment, 'WITHDRAWAL'),
-              archived,
-            )}
-            {actionButton(
-              t('investments.actions.valuate', { name }),
-              <LineChartOutlined />,
-              () => onValuate(investment),
-              archived,
-            )}
+            {canMove &&
+              actionButton(
+                t('investments.actions.contribute', { name }),
+                <PlusCircleOutlined />,
+                () => onMove(investment, 'CONTRIBUTION'),
+                archived,
+              )}
+            {canMove &&
+              actionButton(
+                t('investments.actions.withdraw', { name }),
+                <MinusCircleOutlined />,
+                () => onMove(investment, 'WITHDRAWAL'),
+                archived,
+              )}
+            {canCreate &&
+              actionButton(
+                t('investments.actions.valuate', { name }),
+                <LineChartOutlined />,
+                () => onValuate(investment),
+                archived,
+              )}
             <IconActionLink
               to={investmentMovementsPath(uuid)}
               label={t('investments.actions.history', { name })}
               icon={<HistoryOutlined />}
             />
-            {actionButton(
-              t('investments.actions.edit', { name }),
-              <EditOutlined />,
-              () => onEdit(investment),
-              archived,
+            {canUpdate &&
+              actionButton(
+                t('investments.actions.edit', { name }),
+                <EditOutlined />,
+                () => onEdit(investment),
+                archived,
+              )}
+            {can('DELETE', 'INVESTMENT') && (
+              <Popconfirm
+                title={t('investments.delete.title')}
+                description={t('investments.delete.description', { name })}
+                okText={t('common.delete')}
+                cancelText={t('common.cancel')}
+                okButtonProps={{ danger: true }}
+                onConfirm={() => removeInvestment(uuid)}
+              >
+                <IconActionButton
+                  size="small"
+                  danger
+                  icon={<DeleteOutlined />}
+                  label={t('investments.actions.delete', { name })}
+                  loading={
+                    deleteMutation.isPending &&
+                    deleteMutation.variables === uuid
+                  }
+                />
+              </Popconfirm>
             )}
-            <Popconfirm
-              title={t('investments.delete.title')}
-              description={t('investments.delete.description', { name })}
-              okText={t('common.delete')}
-              cancelText={t('common.cancel')}
-              okButtonProps={{ danger: true }}
-              onConfirm={() => removeInvestment(uuid)}
-            >
-              <IconActionButton
-                size="small"
-                danger
-                icon={<DeleteOutlined />}
-                label={t('investments.actions.delete', { name })}
-                loading={
-                  deleteMutation.isPending && deleteMutation.variables === uuid
-                }
-              />
-            </Popconfirm>
           </Space>
         );
       },

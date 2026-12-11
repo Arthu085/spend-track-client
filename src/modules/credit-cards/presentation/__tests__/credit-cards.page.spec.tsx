@@ -11,6 +11,7 @@ import {
   buildCreditCardInvoice,
   buildCreditCardInvoiceDetail,
 } from '@/test/credit-card-fixture';
+import { financialAbilitiesWithout } from '@/test/financial-abilities';
 import { findDialog } from '@/test/find-dialog';
 import {
   columnHeader,
@@ -353,6 +354,40 @@ describe('CreditCardsPage', () => {
     expect(
       within(dialog).getByLabelText(i18n.t('creditCards.fields.outstanding')),
     ).toHaveTextContent(money('200.00'));
+  });
+
+  it('hides invoice payments without READ on accounts', async () => {
+    const { sent } = renderWithRoutes(creditCardInvoicesPath(visa.uuid), {
+      'GET /users/me/abilities': envelope(financialAbilitiesWithout('ACCOUNT')),
+      [`GET /credit-cards/${visa.uuid}/invoices`]: listPage([invoice]),
+      [`GET /credit-card-invoices/${invoice.uuid}`]: envelope(invoiceDetail),
+    });
+
+    fireEvent.click(
+      within(await findRow(invoice.uuid)).getByRole('button', {
+        name: i18n.t('creditCards.actions.viewInvoice', { month: november() }),
+      }),
+    );
+    const dialog = await findDialog(i18n.t('creditCards.invoice.payments'));
+
+    expect(
+      within(dialog).queryByRole('button', {
+        name: new RegExp(i18n.t('creditCards.pay.title')),
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(dialog).queryByRole('button', {
+        name: new RegExp(i18n.t('creditCards.historical.title')),
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(dialog).getByRole('button', {
+        name: i18n.t('creditCards.actions.cancelPayment', {
+          amount: invoiceDetail.payments[0].amount,
+        }),
+      }),
+    ).toBeInTheDocument();
+    expect(sent('GET /accounts')).toHaveLength(0);
   });
 
   it('pays part of an invoice from an account and cancels a payment', async () => {

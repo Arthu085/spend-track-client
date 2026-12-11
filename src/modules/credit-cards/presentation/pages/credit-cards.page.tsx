@@ -3,6 +3,7 @@ import { Button, Flex, Form } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppRoutes } from '@/core/router/app-routes';
+import { useCan } from '@/modules/authorization/infra/abilities.queries';
 import { ButtonLink } from '@/shared/components/button-link';
 import { RecordStatusSelect } from '@/shared/forms/record-status-select';
 import { useModalTarget } from '@/shared/forms/use-modal-target';
@@ -27,6 +28,7 @@ import { CreditCardsTable } from '../components/credit-cards-table';
 
 export const CreditCardsPage = () => {
   const { t } = useTranslation();
+  const can = useCan();
   const listParams = useListParams(
     creditCardFiltersShape,
     defaultCreditCardFilters,
@@ -47,13 +49,15 @@ export const CreditCardsPage = () => {
       <ListPageHeader
         title={t('creditCards.title')}
         primaryAction={
-          <Button
-            type="primary"
-            icon={<PlusOutlined />}
-            onClick={() => editor.show()}
-          >
-            {t('creditCards.create.title')}
-          </Button>
+          can('CREATE', 'CREDIT_CARD') && (
+            <Button
+              type="primary"
+              icon={<PlusOutlined />}
+              onClick={() => editor.show()}
+            >
+              {t('creditCards.create.title')}
+            </Button>
+          )
         }
         secondaryActions={
           <>

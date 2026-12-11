@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   type Ability,
   abilitySchema,
+  canPerform,
   groupAbilitiesBySubject,
   hasAbility,
   isSameAbilitySet,
@@ -25,6 +26,20 @@ describe('hasAbility', () => {
       false,
     );
     expect(hasAbility([], { action: 'READ', subject: 'USER' })).toBe(false);
+  });
+});
+
+describe('canPerform', () => {
+  it('requires the action and READ on the subject, as the API routes do', () => {
+    expect(canPerform(abilities, 'READ', 'USER')).toBe(true);
+    expect(canPerform(abilities, 'UPDATE', 'ROLE')).toBe(false);
+    expect(
+      canPerform(
+        [...abilities, { action: 'READ', subject: 'ROLE' }],
+        'UPDATE',
+        'ROLE',
+      ),
+    ).toBe(true);
   });
 });
 

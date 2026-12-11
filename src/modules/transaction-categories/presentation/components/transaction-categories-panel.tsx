@@ -12,6 +12,7 @@ import {
 } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useCan } from '@/modules/authorization/infra/abilities.queries';
 import { IconActionButton } from '@/shared/components/icon-action-button';
 import { useFeedbackModal } from '@/shared/feedback/use-feedback-modal';
 import { PaginatedTable } from '@/shared/list/paginated-table';
@@ -40,6 +41,8 @@ type EditorState =
 export const TransactionCategoriesPanel = () => {
   const { t } = useTranslation();
   const { showError } = useFeedbackModal();
+  const can = useCan();
+  const canUpdate = can('UPDATE', 'TRANSACTION_CATEGORY');
   const listParams = useListParams(
     transactionCategoryFiltersShape,
     defaultTransactionCategoryFilters,
@@ -94,7 +97,7 @@ export const TransactionCategoriesPanel = () => {
       dataIndex: 'status',
       ...listSorting.columnSorting('status'),
       render: (_, category) =>
-        isPersonalTransactionCategory(category) ? (
+        canUpdate && isPersonalTransactionCategory(category) ? (
           <Space>
             <Switch
               size="small"
@@ -128,38 +131,42 @@ export const TransactionCategoriesPanel = () => {
       render: (_, category) =>
         isPersonalTransactionCategory(category) && (
           <Space>
-            <IconActionButton
-              size="small"
-              icon={<EditOutlined />}
-              label={t('transactionCategories.actions.edit', {
-                name: category.name,
-              })}
-              disabled={category.status === 'INACTIVE'}
-              onClick={() => setEditor({ mode: 'edit', category })}
-            />
-            <Popconfirm
-              title={t('transactionCategories.delete.title')}
-              description={t('transactionCategories.delete.description', {
-                name: category.name,
-              })}
-              okText={t('common.delete')}
-              cancelText={t('common.cancel')}
-              okButtonProps={{ danger: true }}
-              onConfirm={() => removeTransactionCategory(category.uuid)}
-            >
+            {canUpdate && (
               <IconActionButton
                 size="small"
-                danger
-                icon={<DeleteOutlined />}
-                label={t('transactionCategories.actions.delete', {
+                icon={<EditOutlined />}
+                label={t('transactionCategories.actions.edit', {
                   name: category.name,
                 })}
-                loading={
-                  deleteMutation.isPending &&
-                  deleteMutation.variables === category.uuid
-                }
+                disabled={category.status === 'INACTIVE'}
+                onClick={() => setEditor({ mode: 'edit', category })}
               />
-            </Popconfirm>
+            )}
+            {can('DELETE', 'TRANSACTION_CATEGORY') && (
+              <Popconfirm
+                title={t('transactionCategories.delete.title')}
+                description={t('transactionCategories.delete.description', {
+                  name: category.name,
+                })}
+                okText={t('common.delete')}
+                cancelText={t('common.cancel')}
+                okButtonProps={{ danger: true }}
+                onConfirm={() => removeTransactionCategory(category.uuid)}
+              >
+                <IconActionButton
+                  size="small"
+                  danger
+                  icon={<DeleteOutlined />}
+                  label={t('transactionCategories.actions.delete', {
+                    name: category.name,
+                  })}
+                  loading={
+                    deleteMutation.isPending &&
+                    deleteMutation.variables === category.uuid
+                  }
+                />
+              </Popconfirm>
+            )}
           </Space>
         ),
     },
@@ -169,12 +176,14 @@ export const TransactionCategoriesPanel = () => {
     <Card
       title={t('transactionCategories.title')}
       extra={
-        <Button
-          icon={<PlusOutlined />}
-          onClick={() => setEditor({ mode: 'create' })}
-        >
-          {t('transactionCategories.create.title')}
-        </Button>
+        can('CREATE', 'TRANSACTION_CATEGORY') && (
+          <Button
+            icon={<PlusOutlined />}
+            onClick={() => setEditor({ mode: 'create' })}
+          >
+            {t('transactionCategories.create.title')}
+          </Button>
+        )
       }
     >
       <Flex vertical gap="middle">

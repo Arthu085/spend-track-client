@@ -14,10 +14,12 @@ import { Fragment, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { AppRoutes } from '@/core/router/app-routes';
+import { useCan } from '@/modules/authorization/infra/abilities.queries';
 import {
   type ContributionInvestment,
   InvestmentContributionModal,
 } from '@/modules/investments/presentation/components/investment-contribution.modal';
+import { investmentMovementDependencies } from '@/modules/investments/presentation/components/investment-movement.dependencies';
 import { InvestmentProgress } from '@/modules/investments/presentation/components/investment-progress';
 import { IconActionButton } from '@/shared/components/icon-action-button';
 import { useModalTarget } from '@/shared/forms/use-modal-target';
@@ -198,6 +200,7 @@ const GOALS_SHOWN = 3;
 
 const GoalsOverview = ({ items }: { items: DashboardInvestment[] }) => {
   const { t } = useTranslation();
+  const can = useCan();
   const goals = items.filter(
     ({ targetAmount, progress }) => targetAmount !== null && progress !== null,
   );
@@ -216,9 +219,11 @@ const GoalsOverview = ({ items }: { items: DashboardInvestment[] }) => {
             {t('dashboard.investments.goals')}
           </Typography.Text>
         )}
-        <Link to={AppRoutes.INVESTMENTS}>
-          {t('dashboard.investments.manage')}
-        </Link>
+        {can('READ', 'INVESTMENT') && (
+          <Link to={AppRoutes.INVESTMENTS}>
+            {t('dashboard.investments.manage')}
+          </Link>
+        )}
       </Flex>
       {shown.length > 0 && (
         <Flex
@@ -263,6 +268,12 @@ export const InvestmentsCard = ({ investments }: InvestmentsCardProps) => {
     investment?: ContributionInvestment;
   }>();
   const hasInvestments = investments.items.length > 0;
+  const can = useCan();
+  const canContribute = can(
+    'CREATE',
+    'INVESTMENT',
+    investmentMovementDependencies,
+  );
 
   const contributeAction = ({ uuid, name }: DashboardInvestment) => (
     <IconActionButton
@@ -309,11 +320,16 @@ export const InvestmentsCard = ({ investments }: InvestmentsCardProps) => {
       key: 'progress',
       render: (_, investment) => progressOf(investment),
     },
-    {
-      title: t('investments.fields.actions'),
-      key: 'actions',
-      render: (_, investment) => contributeAction(investment),
-    },
+    ...(canContribute
+      ? [
+          {
+            title: t('investments.fields.actions'),
+            key: 'actions',
+            render: (_: unknown, investment: DashboardInvestment) =>
+              contributeAction(investment),
+          },
+        ]
+      : []),
   ];
 
   const detailItems = [
@@ -351,7 +367,7 @@ export const InvestmentsCard = ({ investments }: InvestmentsCardProps) => {
             title: investment.name,
             description: investment.typeLabel,
             amount: <MoneyText amount={investment.currentValue} strong />,
-            action: contributeAction(investment),
+            action: canContribute && contributeAction(investment),
             extra: progressOf(investment),
           })}
         />
@@ -369,7 +385,8 @@ export const InvestmentsCard = ({ investments }: InvestmentsCardProps) => {
       card="INVESTMENTS"
       title={t('dashboard.investments.title')}
       extra={
-        hasInvestments && (
+        hasInvestments &&
+        canContribute && (
           <Button
             type="primary"
             icon={<PlusCircleOutlined />}

@@ -4,6 +4,7 @@ import {
   transactionCategoryQuery,
   transactionCategoryReferencesQuery,
 } from '@/modules/transaction-categories/infra/transaction-categories.queries';
+import { useCan } from '@/modules/authorization/infra/abilities.queries';
 import { ReferenceSelect } from '@/shared/forms/reference-select';
 import { ReportPeriodField } from '@/shared/reports/report-period-field';
 import {
@@ -29,6 +30,7 @@ export const CreditCardPurchasesReportModal = ({
   onClose,
 }: CreditCardPurchasesReportModalProps) => {
   const { t } = useTranslation();
+  const can = useCan();
 
   return (
     <ReportModal
@@ -51,16 +53,18 @@ export const CreditCardPurchasesReportModal = ({
           detailQuery={creditCardQuery}
         />
       </Form.Item>
-      <Form.Item name="categoryUuid" label={t('creditCards.fields.category')}>
-        <ReferenceSelect
-          allowClear
-          placeholder={t('reports.all')}
-          listQuery={(name) =>
-            transactionCategoryReferencesQuery({ kind: 'EXPENSE', name })
-          }
-          detailQuery={transactionCategoryQuery}
-        />
-      </Form.Item>
+      {can('READ', 'TRANSACTION_CATEGORY') && (
+        <Form.Item name="categoryUuid" label={t('creditCards.fields.category')}>
+          <ReferenceSelect
+            allowClear
+            placeholder={t('reports.all')}
+            listQuery={(name) =>
+              transactionCategoryReferencesQuery({ kind: 'EXPENSE', name })
+            }
+            detailQuery={transactionCategoryQuery}
+          />
+        </Form.Item>
+      )}
     </ReportModal>
   );
 };

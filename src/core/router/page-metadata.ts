@@ -27,48 +27,56 @@ export const dashboardPage = {
   path: AppRoutes.DASHBOARD,
   labelKey: 'navigation.dashboard',
   icon: DashboardOutlined,
+  ability: { action: 'READ', subject: 'DASHBOARD' },
 } satisfies PageMetadata;
 
 export const transactionsPage = {
   path: AppRoutes.TRANSACTIONS,
   labelKey: 'navigation.transactions',
   icon: TransactionOutlined,
+  ability: { action: 'READ', subject: 'TRANSACTION' },
 } satisfies PageMetadata;
 
 export const recurrencesPage = {
   path: AppRoutes.RECURRENCES,
   labelKey: 'navigation.recurrences',
   icon: SyncOutlined,
+  ability: { action: 'READ', subject: 'RECURRENCE' },
 } satisfies PageMetadata;
 
 export const budgetsPage = {
   path: AppRoutes.BUDGETS,
   labelKey: 'navigation.budgets',
   icon: FundOutlined,
+  ability: { action: 'READ', subject: 'BUDGET' },
 } satisfies PageMetadata;
 
 export const investmentsPage = {
   path: AppRoutes.INVESTMENTS,
   labelKey: 'navigation.investments',
   icon: RiseOutlined,
+  ability: { action: 'READ', subject: 'INVESTMENT' },
 } satisfies PageMetadata;
 
 export const accountsPage = {
   path: AppRoutes.ACCOUNTS,
   labelKey: 'navigation.accounts',
   icon: WalletOutlined,
+  ability: { action: 'READ', subject: 'ACCOUNT' },
 } satisfies PageMetadata;
 
 export const creditCardsPage = {
   path: AppRoutes.CREDIT_CARDS,
   labelKey: 'navigation.creditCards',
   icon: CreditCardOutlined,
+  ability: { action: 'READ', subject: 'CREDIT_CARD' },
 } satisfies PageMetadata;
 
 export const creditCardPurchasesPage = {
   path: AppRoutes.CREDIT_CARD_PURCHASES,
   labelKey: 'navigation.creditCardPurchases',
   icon: ShoppingOutlined,
+  ability: { action: 'READ', subject: 'CREDIT_CARD' },
 } satisfies PageMetadata;
 
 export const financialSettingsPage = {

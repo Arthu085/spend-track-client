@@ -991,7 +991,15 @@
     "subjects": {
       "USER": "Users",
       "ROLE": "Roles",
-      "ABILITY": "Permissions"
+      "ABILITY": "Permissions",
+      "ACCOUNT": "Accounts",
+      "TRANSACTION": "Transactions",
+      "TRANSACTION_CATEGORY": "Transaction categories",
+      "RECURRENCE": "Recurrences",
+      "CREDIT_CARD": "Credit cards",
+      "INVESTMENT": "Investments",
+      "BUDGET": "Budgets",
+      "DASHBOARD": "Dashboard"
     },
     "noAbilities": "No permissions."
   },

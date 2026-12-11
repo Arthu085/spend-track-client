@@ -10,6 +10,7 @@ import {
   Typography,
 } from 'antd';
 import { useTranslation } from 'react-i18next';
+import { useCan } from '@/modules/authorization/infra/abilities.queries';
 import { IconActionButton } from '@/shared/components/icon-action-button';
 import { formatDateOnly } from '@/shared/date/date-only';
 import type { PaginatedResponse } from '@/core/http/api-envelope';
@@ -41,6 +42,7 @@ export const AccountsTable = ({
 }: AccountsTableProps) => {
   const { t, i18n } = useTranslation();
   const { showError } = useFeedbackModal();
+  const can = useCan();
   const { page, limit, setPagination } = listParams;
   const statusMutation = useUpdateAccountStatus();
   const deleteMutation = useDeleteAccount();
@@ -103,20 +105,23 @@ export const AccountsTable = ({
       ...listSorting.columnSorting('status'),
       render: (_, { uuid, name, status, statusLabel }) => (
         <Space>
-          <Switch
-            size="small"
-            aria-label={t('accounts.actions.toggleStatus', { name })}
-            checked={status === 'ACTIVE'}
-            loading={
-              statusMutation.isPending && statusMutation.variables.uuid === uuid
-            }
-            onChange={(checked) => {
-              statusMutation.mutate(
-                { uuid, status: checked ? 'ACTIVE' : 'INACTIVE' },
-                { onError: showError },
-              );
-            }}
-          />
+          {can('UPDATE', 'ACCOUNT') && (
+            <Switch
+              size="small"
+              aria-label={t('accounts.actions.toggleStatus', { name })}
+              checked={status === 'ACTIVE'}
+              loading={
+                statusMutation.isPending &&
+                statusMutation.variables.uuid === uuid
+              }
+              onChange={(checked) => {
+                statusMutation.mutate(
+                  { uuid, status: checked ? 'ACTIVE' : 'INACTIVE' },
+                  { onError: showError },
+                );
+              }}
+            />
+          )}
           {statusLabel}
         </Space>
       ),
@@ -126,34 +131,38 @@ export const AccountsTable = ({
       key: 'actions',
       render: (_, account) => (
         <Space>
-          <IconActionButton
-            size="small"
-            icon={<EditOutlined />}
-            label={t('accounts.actions.edit', { name: account.name })}
-            disabled={account.status === 'INACTIVE'}
-            onClick={() => onEdit(account)}
-          />
-          <Popconfirm
-            title={t('accounts.delete.title')}
-            description={t('accounts.delete.description', {
-              name: account.name,
-            })}
-            okText={t('common.delete')}
-            cancelText={t('common.cancel')}
-            okButtonProps={{ danger: true }}
-            onConfirm={() => removeAccount(account.uuid)}
-          >
+          {can('UPDATE', 'ACCOUNT') && (
             <IconActionButton
               size="small"
-              danger
-              icon={<DeleteOutlined />}
-              label={t('accounts.actions.delete', { name: account.name })}
-              loading={
-                deleteMutation.isPending &&
-                deleteMutation.variables === account.uuid
-              }
+              icon={<EditOutlined />}
+              label={t('accounts.actions.edit', { name: account.name })}
+              disabled={account.status === 'INACTIVE'}
+              onClick={() => onEdit(account)}
             />
-          </Popconfirm>
+          )}
+          {can('DELETE', 'ACCOUNT') && (
+            <Popconfirm
+              title={t('accounts.delete.title')}
+              description={t('accounts.delete.description', {
+                name: account.name,
+              })}
+              okText={t('common.delete')}
+              cancelText={t('common.cancel')}
+              okButtonProps={{ danger: true }}
+              onConfirm={() => removeAccount(account.uuid)}
+            >
+              <IconActionButton
+                size="small"
+                danger
+                icon={<DeleteOutlined />}
+                label={t('accounts.actions.delete', { name: account.name })}
+                loading={
+                  deleteMutation.isPending &&
+                  deleteMutation.variables === account.uuid
+                }
+              />
+            </Popconfirm>
+          )}
         </Space>
       ),
     },

@@ -7,6 +7,7 @@ import { Flex, Popconfirm, Space, type TableColumnsType, Tag } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { AppRoutes } from '@/core/router/app-routes';
+import { useCan } from '@/modules/authorization/infra/abilities.queries';
 import { IconActionButton } from '@/shared/components/icon-action-button';
 import { formatDateOnly } from '@/shared/date/date-only';
 import { useFeedbackModal } from '@/shared/feedback/use-feedback-modal';
@@ -44,6 +45,8 @@ const signedAmount = ({ type, amount }: InvestmentMovement) =>
 export const InvestmentMovementsPage = () => {
   const { t, i18n } = useTranslation();
   const { showError } = useFeedbackModal();
+  const can = useCan();
+  const canUpdate = can('UPDATE', 'INVESTMENT');
   const { uuid = '' } = useParams();
   const listParams = useListParams(noFilters);
   const listSorting = useListSorting(investmentMovementSortBySchema);
@@ -120,7 +123,7 @@ export const InvestmentMovementsPage = () => {
       key: 'actions',
       render: (_, movement) => (
         <Space>
-          {movement.state === 'PLANNED' && (
+          {canUpdate && movement.state === 'PLANNED' && (
             <Popconfirm
               title={t('investments.confirm.title')}
               description={t('investments.confirm.description')}
@@ -137,7 +140,7 @@ export const InvestmentMovementsPage = () => {
               />
             </Popconfirm>
           )}
-          {movement.state !== 'CANCELED' && (
+          {canUpdate && movement.state !== 'CANCELED' && (
             <Popconfirm
               title={t('investments.cancelMovement.title')}
               description={t('investments.cancelMovement.description')}

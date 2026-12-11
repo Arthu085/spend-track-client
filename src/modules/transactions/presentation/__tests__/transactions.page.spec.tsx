@@ -23,6 +23,10 @@ import {
 } from '@/test/http-stub';
 import { renderRoute } from '@/test/render-route';
 import type { Transaction } from '../../domain/transaction.schema';
+import {
+  financialAbilities,
+  financialAbilitiesWithout,
+} from '@/test/financial-abilities';
 
 const sessionUser: UserDetail = {
   uuid: '6f1c2a54-2d0e-4a4b-9a43-2f1f1d7c9b10',
@@ -177,7 +181,7 @@ const renderTransactions = (
   const requests = stubHttpRoutes(httpClient, {
     'GET /auth/csrf': csrfResponse('csrf-token'),
     'GET /users/me': envelope(sessionUser),
-    'GET /users/me/abilities': envelope([]),
+    'GET /users/me/abilities': envelope(financialAbilities),
     'GET /users/me/change-requests': envelope([]),
     'GET /preferences': envelope(preferences),
     'GET /accounts': listPage([nubank, wallet]),
@@ -232,6 +236,72 @@ const save = (dialog: HTMLElement) => {
 };
 
 describe('TransactionsPage', () => {
+  describe('without READ on a dependency', () => {
+    const createButton = () =>
+      screen.queryByRole('button', {
+        name: new RegExp(i18n.t('transactions.create.title')),
+      });
+    const editButton = (row: HTMLElement) =>
+      within(row).queryByRole('button', {
+        name: i18n.t('transactions.actions.edit', {
+          description: rent.description,
+        }),
+      });
+
+    it('hides the account filter and the transaction form without accounts', async () => {
+      const { sent } = renderTransactions({
+        'GET /users/me/abilities': envelope(
+          financialAbilitiesWithout('ACCOUNT'),
+        ),
+      });
+      const row = await findRow(rent.uuid);
+
+      expect(createButton()).not.toBeInTheDocument();
+      expect(editButton(row)).not.toBeInTheDocument();
+      expect(
+        within(row).getByRole('button', {
+          name: i18n.t('transactions.actions.complete', {
+            description: rent.description,
+          }),
+        }),
+      ).toBeInTheDocument();
+      expect(
+        within(screen.getByRole('search')).queryByLabelText(
+          i18n.t('transactions.fields.account'),
+        ),
+      ).not.toBeInTheDocument();
+      expect(
+        within(screen.getByRole('search')).getByLabelText(
+          i18n.t('transactions.fields.category'),
+        ),
+      ).toBeInTheDocument();
+      expect(sent('GET /accounts')).toHaveLength(0);
+    });
+
+    it('hides the category filter and the transaction form without categories', async () => {
+      const { sent } = renderTransactions({
+        'GET /users/me/abilities': envelope(
+          financialAbilitiesWithout('TRANSACTION_CATEGORY'),
+        ),
+      });
+      const row = await findRow(rent.uuid);
+
+      expect(createButton()).not.toBeInTheDocument();
+      expect(editButton(row)).not.toBeInTheDocument();
+      expect(
+        within(screen.getByRole('search')).queryByLabelText(
+          i18n.t('transactions.fields.category'),
+        ),
+      ).not.toBeInTheDocument();
+      expect(
+        within(screen.getByRole('search')).getByLabelText(
+          i18n.t('transactions.fields.account'),
+        ),
+      ).toBeInTheDocument();
+      expect(sent('GET /transaction-categories')).toHaveLength(0);
+    });
+  });
+
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-10-29T15:00:00Z'));

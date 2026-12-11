@@ -21,12 +21,22 @@ export const routes: RouteObject[] = [
             }),
             children: [
               {
-                path: AppRoutes.DASHBOARD,
-                lazy: async () => ({
-                  Component: (
-                    await import('@/modules/dashboard/presentation/pages/dashboard.page')
-                  ).DashboardPage,
-                }),
+                element: (
+                  <AbilityGuard
+                    ability={{ action: 'READ', subject: 'DASHBOARD' }}
+                    redirectTo={AppRoutes.HOME}
+                  />
+                ),
+                children: [
+                  {
+                    path: AppRoutes.DASHBOARD,
+                    lazy: async () => ({
+                      Component: (
+                        await import('@/modules/dashboard/presentation/pages/dashboard.page')
+                      ).DashboardPage,
+                    }),
+                  },
+                ],
               },
               {
                 path: AppRoutes.HOME,
@@ -37,76 +47,130 @@ export const routes: RouteObject[] = [
                 }),
               },
               {
-                path: AppRoutes.TRANSACTIONS,
-                lazy: async () => ({
-                  Component: (
-                    await import('@/modules/transactions/presentation/pages/transactions.page')
-                  ).TransactionsPage,
-                }),
+                element: (
+                  <AbilityGuard
+                    ability={{ action: 'READ', subject: 'TRANSACTION' }}
+                  />
+                ),
+                children: [
+                  {
+                    path: AppRoutes.TRANSACTIONS,
+                    lazy: async () => ({
+                      Component: (
+                        await import('@/modules/transactions/presentation/pages/transactions.page')
+                      ).TransactionsPage,
+                    }),
+                  },
+                ],
               },
               {
-                path: AppRoutes.RECURRENCES,
-                lazy: async () => ({
-                  Component: (
-                    await import('@/modules/recurrences/presentation/pages/recurrences.page')
-                  ).RecurrencesPage,
-                }),
+                element: (
+                  <AbilityGuard
+                    ability={{ action: 'READ', subject: 'RECURRENCE' }}
+                  />
+                ),
+                children: [
+                  {
+                    path: AppRoutes.RECURRENCES,
+                    lazy: async () => ({
+                      Component: (
+                        await import('@/modules/recurrences/presentation/pages/recurrences.page')
+                      ).RecurrencesPage,
+                    }),
+                  },
+                ],
               },
               {
-                path: AppRoutes.BUDGETS,
-                lazy: async () => ({
-                  Component: (
-                    await import('@/modules/budgets/presentation/pages/budgets.page')
-                  ).BudgetsPage,
-                }),
+                element: (
+                  <AbilityGuard
+                    ability={{ action: 'READ', subject: 'BUDGET' }}
+                  />
+                ),
+                children: [
+                  {
+                    path: AppRoutes.BUDGETS,
+                    lazy: async () => ({
+                      Component: (
+                        await import('@/modules/budgets/presentation/pages/budgets.page')
+                      ).BudgetsPage,
+                    }),
+                  },
+                ],
               },
               {
-                path: AppRoutes.INVESTMENTS,
-                lazy: async () => ({
-                  Component: (
-                    await import('@/modules/investments/presentation/pages/investments.page')
-                  ).InvestmentsPage,
-                }),
+                element: (
+                  <AbilityGuard
+                    ability={{ action: 'READ', subject: 'INVESTMENT' }}
+                  />
+                ),
+                children: [
+                  {
+                    path: AppRoutes.INVESTMENTS,
+                    lazy: async () => ({
+                      Component: (
+                        await import('@/modules/investments/presentation/pages/investments.page')
+                      ).InvestmentsPage,
+                    }),
+                  },
+                  {
+                    path: AppRoutes.INVESTMENT_MOVEMENTS,
+                    lazy: async () => ({
+                      Component: (
+                        await import('@/modules/investments/presentation/pages/investment-movements.page')
+                      ).InvestmentMovementsPage,
+                    }),
+                  },
+                ],
               },
               {
-                path: AppRoutes.INVESTMENT_MOVEMENTS,
-                lazy: async () => ({
-                  Component: (
-                    await import('@/modules/investments/presentation/pages/investment-movements.page')
-                  ).InvestmentMovementsPage,
-                }),
+                element: (
+                  <AbilityGuard
+                    ability={{ action: 'READ', subject: 'ACCOUNT' }}
+                  />
+                ),
+                children: [
+                  {
+                    path: AppRoutes.ACCOUNTS,
+                    lazy: async () => ({
+                      Component: (
+                        await import('@/modules/accounts/presentation/pages/accounts.page')
+                      ).AccountsPage,
+                    }),
+                  },
+                ],
               },
               {
-                path: AppRoutes.ACCOUNTS,
-                lazy: async () => ({
-                  Component: (
-                    await import('@/modules/accounts/presentation/pages/accounts.page')
-                  ).AccountsPage,
-                }),
-              },
-              {
-                path: AppRoutes.CREDIT_CARDS,
-                lazy: async () => ({
-                  Component: (
-                    await import('@/modules/credit-cards/presentation/pages/credit-cards.page')
-                  ).CreditCardsPage,
-                }),
-              },
-              {
-                path: AppRoutes.CREDIT_CARD_INVOICES,
-                lazy: async () => ({
-                  Component: (
-                    await import('@/modules/credit-cards/presentation/pages/credit-card-invoices.page')
-                  ).CreditCardInvoicesPage,
-                }),
-              },
-              {
-                path: AppRoutes.CREDIT_CARD_PURCHASES,
-                lazy: async () => ({
-                  Component: (
-                    await import('@/modules/credit-cards/presentation/pages/credit-card-purchases.page')
-                  ).CreditCardPurchasesPage,
-                }),
+                element: (
+                  <AbilityGuard
+                    ability={{ action: 'READ', subject: 'CREDIT_CARD' }}
+                  />
+                ),
+                children: [
+                  {
+                    path: AppRoutes.CREDIT_CARDS,
+                    lazy: async () => ({
+                      Component: (
+                        await import('@/modules/credit-cards/presentation/pages/credit-cards.page')
+                      ).CreditCardsPage,
+                    }),
+                  },
+                  {
+                    path: AppRoutes.CREDIT_CARD_INVOICES,
+                    lazy: async () => ({
+                      Component: (
+                        await import('@/modules/credit-cards/presentation/pages/credit-card-invoices.page')
+                      ).CreditCardInvoicesPage,
+                    }),
+                  },
+                  {
+                    path: AppRoutes.CREDIT_CARD_PURCHASES,
+                    lazy: async () => ({
+                      Component: (
+                        await import('@/modules/credit-cards/presentation/pages/credit-card-purchases.page')
+                      ).CreditCardPurchasesPage,
+                    }),
+                  },
+                ],
               },
               {
                 path: AppRoutes.FINANCIAL_SETTINGS,

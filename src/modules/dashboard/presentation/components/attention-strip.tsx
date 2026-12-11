@@ -2,6 +2,8 @@ import { Alert, theme, Typography } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { AppRoutes } from '@/core/router/app-routes';
+import type { Subject } from '@/modules/authorization/domain/ability.schema';
+import { useCan } from '@/modules/authorization/infra/abilities.queries';
 import type { CreditCardInvoice } from '@/modules/credit-cards/domain/credit-card.schema';
 import {
   formatMoney,
@@ -17,6 +19,7 @@ interface AttentionItem {
   message: string;
   to: string;
   action: string;
+  subject: Subject;
 }
 
 const isAwaitingPayment = ({ status, outstanding }: CreditCardInvoice) =>
@@ -45,10 +48,12 @@ const useAttentionItems = (dashboard: Dashboard): AttentionItem[] => {
   const reviewBudget = {
     to: budgetOfMonth(period),
     action: t('dashboard.attention.actions.budget'),
+    subject: 'BUDGET',
   };
   const viewInvoices = {
     to: AppRoutes.CREDIT_CARDS,
     action: t('dashboard.attention.actions.invoices'),
+    subject: 'CREDIT_CARD',
   };
 
   const items: (AttentionItem | false)[] = [
@@ -59,6 +64,7 @@ const useAttentionItems = (dashboard: Dashboard): AttentionItem[] => {
       }),
       to: AppRoutes.ACCOUNTS,
       action: t('dashboard.attention.actions.accounts'),
+      subject: 'ACCOUNT',
     },
     overdueInvoices.length > 0 && {
       key: 'overdueInvoices',
@@ -75,6 +81,7 @@ const useAttentionItems = (dashboard: Dashboard): AttentionItem[] => {
       }),
       to: transactionsOfMonth(period),
       action: t('dashboard.attention.actions.transactions'),
+      subject: 'TRANSACTION',
     },
     overdueCharges.length > 0 && {
       key: 'overdueCardCharges',
@@ -83,6 +90,7 @@ const useAttentionItems = (dashboard: Dashboard): AttentionItem[] => {
       }),
       to: AppRoutes.RECURRENCES,
       action: t('dashboard.attention.actions.recurrences'),
+      subject: 'RECURRENCE',
     },
     closedInvoices.length > 0 && {
       key: 'closedInvoices',
@@ -122,6 +130,7 @@ interface AttentionStripProps {
 export const AttentionStrip = ({ dashboard }: AttentionStripProps) => {
   const { t } = useTranslation();
   const { token } = theme.useToken();
+  const can = useCan();
   const items = useAttentionItems(dashboard);
 
   if (items.length === 0) {
@@ -135,10 +144,15 @@ export const AttentionStrip = ({ dashboard }: AttentionStripProps) => {
       title={t('dashboard.attention.title')}
       description={
         <ul style={{ margin: 0, paddingInlineStart: token.paddingLG }}>
-          {items.map(({ key, message, to, action }) => (
+          {items.map(({ key, message, to, action, subject }) => (
             <li key={key}>
-              <Typography.Text>{message}</Typography.Text>{' '}
-              <Link to={to}>{action}</Link>
+              <Typography.Text>{message}</Typography.Text>
+              {can('READ', subject) && (
+                <>
+                  {' '}
+                  <Link to={to}>{action}</Link>
+                </>
+              )}
             </li>
           ))}
         </ul>

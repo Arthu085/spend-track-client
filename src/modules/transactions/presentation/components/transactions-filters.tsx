@@ -8,6 +8,7 @@ import {
   transactionCategoryQuery,
   transactionCategoryReferencesQuery,
 } from '@/modules/transaction-categories/infra/transaction-categories.queries';
+import { useCan } from '@/modules/authorization/infra/abilities.queries';
 import { ReferenceSelect } from '@/shared/forms/reference-select';
 import { ListFiltersForm } from '@/shared/list/list-filters-form';
 import type { ListParams } from '@/shared/list/use-list-params';
@@ -28,6 +29,7 @@ export const TransactionsFilters = ({
   listParams,
 }: TransactionsFiltersProps) => {
   const { t } = useTranslation();
+  const can = useCan();
   const { type } = listParams.filters;
   const kind = type === 'INCOME' || type === 'EXPENSE' ? type : undefined;
 
@@ -51,22 +53,29 @@ export const TransactionsFilters = ({
           }))}
         />
       </Form.Item>
-      <Form.Item name="accountUuid" label={t('transactions.fields.account')}>
-        <ReferenceSelect
-          allowClear
-          listQuery={(name) => accountReferencesQuery({ name })}
-          detailQuery={accountQuery}
-        />
-      </Form.Item>
-      <Form.Item name="categoryUuid" label={t('transactions.fields.category')}>
-        <ReferenceSelect
-          allowClear
-          listQuery={(name) =>
-            transactionCategoryReferencesQuery({ kind, name })
-          }
-          detailQuery={transactionCategoryQuery}
-        />
-      </Form.Item>
+      {can('READ', 'ACCOUNT') && (
+        <Form.Item name="accountUuid" label={t('transactions.fields.account')}>
+          <ReferenceSelect
+            allowClear
+            listQuery={(name) => accountReferencesQuery({ name })}
+            detailQuery={accountQuery}
+          />
+        </Form.Item>
+      )}
+      {can('READ', 'TRANSACTION_CATEGORY') && (
+        <Form.Item
+          name="categoryUuid"
+          label={t('transactions.fields.category')}
+        >
+          <ReferenceSelect
+            allowClear
+            listQuery={(name) =>
+              transactionCategoryReferencesQuery({ kind, name })
+            }
+            detailQuery={transactionCategoryQuery}
+          />
+        </Form.Item>
+      )}
       <Form.Item
         name="description"
         label={t('transactions.fields.description')}
