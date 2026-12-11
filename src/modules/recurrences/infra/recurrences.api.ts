@@ -5,6 +5,7 @@ import {
   parseApiResponse,
   parsePaginatedResponse,
 } from '@/core/http/api-envelope';
+import { fetchPdf } from '@/core/http/fetch-pdf';
 import { httpClient } from '@/core/http/http-client';
 import type { TransactionState } from '@/modules/transactions/domain/transaction.schema';
 import {
@@ -27,6 +28,7 @@ import {
   recurrenceSchema,
   recurrenceSortBySchema,
 } from '../domain/recurrence.schema';
+import type { RecurrencesReportParams } from '../domain/recurrences-report';
 
 export interface RecurrenceListParams
   extends
@@ -191,3 +193,7 @@ export const acceptAdditionalContribution = async ({
 
   return parseApiResponse(investmentMovementSchema, response.data);
 };
+
+export const fetchRecurrencesReport = (
+  params: RecurrencesReportParams,
+): Promise<Blob> => fetchPdf('/recurrences/reports/list', { params });

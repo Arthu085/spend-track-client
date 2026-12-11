@@ -6,6 +6,7 @@ import { useModalTarget } from '@/shared/forms/use-modal-target';
 import { ListPageHeader } from '@/shared/list/list-page-header';
 import { useListParams } from '@/shared/list/use-list-params';
 import { useListSorting } from '@/shared/list/use-list-sorting';
+import { PrintReportButton } from '@/shared/reports/print-report-button';
 import {
   defaultRecurrenceFilters,
   recurrenceFiltersShape,
@@ -14,12 +15,14 @@ import {
   type Recurrence,
   recurrenceSortBySchema,
 } from '../../domain/recurrence.schema';
+import { recurrencesReportFormOf } from '../../domain/recurrences-report';
 import { useRecurrences } from '../../infra/recurrences.queries';
 import { EditRecurrenceModal } from '../components/edit-recurrence.modal';
 import { EndRecurrenceModal } from '../components/end-recurrence.modal';
 import { RecurrenceFormModal } from '../components/recurrence-form.modal';
 import { RecurrenceOccurrencesModal } from '../components/recurrence-occurrences.modal';
 import { RecurrencesFilters } from '../components/recurrences-filters';
+import { RecurrencesReportModal } from '../components/recurrences-report.modal';
 import { RecurrencesTable } from '../components/recurrences-table';
 
 export const RecurrencesPage = () => {
@@ -40,6 +43,7 @@ export const RecurrencesPage = () => {
   const editing = useModalTarget<Recurrence>();
   const ending = useModalTarget<Recurrence>();
   const viewing = useModalTarget<Recurrence>();
+  const [printing, setPrinting] = useState(false);
 
   return (
     <Flex vertical gap="middle">
@@ -53,6 +57,9 @@ export const RecurrencesPage = () => {
           >
             {t('recurrences.create.title')}
           </Button>
+        }
+        secondaryActions={
+          <PrintReportButton onClick={() => setPrinting(true)} />
         }
       />
       <RecurrencesFilters listParams={listParams} />
@@ -82,6 +89,11 @@ export const RecurrencesPage = () => {
         open={viewing.open}
         recurrence={viewing.target}
         onClose={viewing.close}
+      />
+      <RecurrencesReportModal
+        open={printing}
+        initialValues={recurrencesReportFormOf(filters)}
+        onClose={() => setPrinting(false)}
       />
     </Flex>
   );

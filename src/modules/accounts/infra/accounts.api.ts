@@ -6,6 +6,7 @@ import {
   parseApiResponse,
   parsePaginatedResponse,
 } from '@/core/http/api-envelope';
+import { fetchPdf } from '@/core/http/fetch-pdf';
 import { httpClient } from '@/core/http/http-client';
 import type { RecordStatus } from '@/shared/domain/record-status.schema';
 import type { ListSortParams } from '@/shared/list/use-list-sorting';
@@ -15,6 +16,7 @@ import {
   accountSchema,
   accountSortBySchema,
 } from '../domain/account.schema';
+import type { AccountsReportParams } from '../domain/accounts-report';
 
 export interface AccountListParams extends ListSortParams<
   z.infer<typeof accountSortBySchema>
@@ -86,3 +88,7 @@ export const deleteAccount = async (
 
   return parseApiResponse(z.null(), response.data);
 };
+
+export const fetchAccountsReport = (
+  params: AccountsReportParams,
+): Promise<Blob> => fetchPdf('/accounts/reports/list', { params });

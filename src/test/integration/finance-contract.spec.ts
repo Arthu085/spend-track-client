@@ -10,6 +10,7 @@ import {
   createAccount,
   deleteAccount,
   fetchAccounts,
+  fetchAccountsReport,
   updateAccount,
   updateAccountStatus,
 } from '@/modules/accounts/infra/accounts.api';
@@ -29,7 +30,9 @@ import {
   fetchCreditCardInvoices,
   fetchCreditCardPendingOperations,
   fetchCreditCardPurchases,
+  fetchCreditCardPurchasesReport,
   fetchCreditCards,
+  fetchCreditCardsReport,
   payCreditCardInvoice,
   recordHistoricalSettlement,
   updateCreditCardStatus,
@@ -41,6 +44,7 @@ import {
   fetchInvestmentMovements,
   fetchInvestmentPendingOperations,
   fetchInvestments,
+  fetchInvestmentsReport,
   updateInvestmentMovementState,
   updateInvestmentStatus,
 } from '@/modules/investments/infra/investments.api';
@@ -50,6 +54,7 @@ import {
   createRecurrence,
   endRecurrence,
   fetchRecurrences,
+  fetchRecurrencesReport,
   fetchRecurrenceOccurrences,
   updateRecurrence,
   updateRecurrenceState,
@@ -64,6 +69,7 @@ import {
   fetchPendingConfirmations,
   fetchTransaction,
   fetchTransactions,
+  fetchTransactionsReport,
   updateTransaction,
   updateTransactionState,
 } from '@/modules/transactions/infra/transactions.api';
@@ -1114,5 +1120,105 @@ describe('real backend finance contracts', () => {
       (await fetchRecurrences({ description: 'Archived contribution plan' }))
         .data[0],
     ).toMatchObject({ uuid: recurrence.uuid, state: 'ENDED' });
+  });
+
+  it('generates every financial report of the caller and reads its errors from the blob body', async () => {
+    const options = {
+      orientation: 'PORTRAIT',
+      timeZone: 'America/Sao_Paulo',
+    } as const;
+    const period = { from: '2040-03-01', to: '2040-03-31' };
+    const expenseCategory = (
+      await fetchTransactionCategories({ kind: 'EXPENSE', limit: 1 })
+    ).data[0];
+    const account = await newAccount('Contract report checking', '2040-01-01');
+    const card = await createCreditCard({
+      name: 'Contract report card',
+      creditLimit: '1000.00',
+      closingDay: 5,
+      dueDay: 12,
+      isDefault: false,
+    });
+
+    await createTransaction({
+      type: 'EXPENSE',
+      description: 'Contract report groceries',
+      amount: '12.34',
+      date: '2040-03-10',
+      state: 'PLANNED',
+      accountUuid: account.uuid,
+      categoryUuid: expenseCategory.uuid,
+    });
+    await createCreditCardPurchase({
+      cardUuid: card.data.uuid,
+      categoryUuid: expenseCategory.uuid,
+      description: 'Contract report purchase',
+      amount: '30.00',
+      purchaseDate: '2040-03-10',
+      installmentCount: 1,
+    });
+    await createRecurrence({
+      type: 'EXPENSE',
+      description: 'Contract report subscription',
+      amount: '10.00',
+      frequency: 'MONTHLY',
+      startDate: '2040-03-15',
+      accountUuid: account.uuid,
+      categoryUuid: expenseCategory.uuid,
+    });
+    await createInvestment({
+      name: 'Contract report goal',
+      type: 'GOAL',
+      targetAmount: '100.00',
+    });
+
+    const reports = [
+      fetchTransactionsReport({
+        ...options,
+        ...period,
+        type: 'EXPENSE',
+        state: 'PLANNED',
+        accountUuid: account.uuid,
+        categoryUuid: expenseCategory.uuid,
+      }),
+      fetchCreditCardPurchasesReport({
+        ...options,
+        ...period,
+        cardUuid: card.data.uuid,
+        categoryUuid: expenseCategory.uuid,
+      }),
+      fetchRecurrencesReport({ ...options, type: 'EXPENSE', state: 'ACTIVE' }),
+      fetchAccountsReport({ ...options, includeInactive: true }),
+      fetchCreditCardsReport({ ...options, includeInactive: false }),
+      fetchInvestmentsReport({
+        ...options,
+        orientation: 'LANDSCAPE',
+        type: 'GOAL',
+        includeInactive: false,
+      }),
+    ];
+
+    for (const pdf of await Promise.all(reports)) {
+      expect(pdf.type).toBe('application/pdf');
+      expect(await pdf.slice(0, 5).text()).toBe('%PDF-');
+    }
+
+    await expect(
+      fetchTransactionsReport({
+        ...options,
+        from: '1990-01-01',
+        to: '1990-01-31',
+      }),
+    ).rejects.toSatisfy(
+      (error: unknown) =>
+        getHttpStatus(error) === 422 &&
+        getApiErrorMessage(error) === 'No records match the selected filters',
+    );
+
+    await login(backend.admin);
+    await expectStatus(
+      fetchAccountsReport({ ...options, includeInactive: true }),
+      422,
+    );
   });
 });

@@ -78,7 +78,7 @@ const openReportModal = async (report: StubResponse = pdfResponse) => {
   renderRoute(AppRoutes.USERS);
   fireEvent.click(
     await screen.findByRole('button', {
-      name: new RegExp(i18n.t('users.report.print')),
+      name: new RegExp(i18n.t('reports.print')),
     }),
   );
 
@@ -92,7 +92,7 @@ const openReportModal = async (report: StubResponse = pdfResponse) => {
     submit: () =>
       fireEvent.click(
         within(dialog).getByRole('button', {
-          name: i18n.t('users.report.submit'),
+          name: i18n.t('reports.submit'),
         }),
       ),
     toggleInactive: () =>
@@ -196,9 +196,7 @@ describe('users report', () => {
     await selectUser(dialog, ada.name);
     await selectUser(dialog, grace.name);
     fireEvent.click(
-      within(dialog).getByLabelText(
-        i18n.t('users.report.orientations.LANDSCAPE'),
-      ),
+      within(dialog).getByLabelText(i18n.t('reports.orientations.LANDSCAPE')),
     );
     submit();
 

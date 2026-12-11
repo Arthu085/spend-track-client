@@ -7,6 +7,7 @@ import {
   parsePaginatedResponse,
 } from '@/core/http/api-envelope';
 import { getApiErrorMessage } from '@/core/http/api-error';
+import { fetchPdf } from '@/core/http/fetch-pdf';
 import { httpClient } from '@/core/http/http-client';
 import type { ListSortParams } from '@/shared/list/use-list-sorting';
 import type {
@@ -28,6 +29,7 @@ import {
   transactionSchema,
   transactionSortBySchema,
 } from '../domain/transaction.schema';
+import type { TransactionsReportParams } from '../domain/transactions-report';
 
 export interface TransactionListParams
   extends
@@ -157,3 +159,7 @@ export const confirmTransactionsInChunks = async (
 
   return results;
 };
+
+export const fetchTransactionsReport = (
+  params: TransactionsReportParams,
+): Promise<Blob> => fetchPdf('/transactions/reports/list', { params });

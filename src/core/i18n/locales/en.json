@@ -267,7 +267,11 @@
       "title": "Delete account",
       "description": "Delete {{name}}? Prefer deactivating accounts that were already used. Deleting cannot be undone."
     },
-    "empty": "No accounts found."
+    "empty": "No accounts found.",
+    "report": {
+      "title": "Account report",
+      "includeInactive": "Print inactive accounts"
+    }
   },
   "creditCards": {
     "title": "Credit cards",
@@ -401,6 +405,9 @@
       "delete": {
         "title": "Delete purchase",
         "description": "Delete {{description}}? This removes every installment. Deleting cannot be undone."
+      },
+      "report": {
+        "title": "Card purchase report"
       }
     },
     "refund": {
@@ -411,6 +418,10 @@
         "title": "Delete refund",
         "description": "Delete this refund? Only refunds on open invoices can be deleted."
       }
+    },
+    "report": {
+      "title": "Credit card report",
+      "includeInactive": "Print archived cards"
     }
   },
   "transactions": {
@@ -521,6 +532,9 @@
       "partial": "Confirmed: {{confirmed}}. Already completed: {{alreadyCompleted}}. Failed: {{failed}}. Only the failed ones are listed below.",
       "failedFallback": "This transaction could not be confirmed.",
       "success": "Confirmed: {{confirmed}}. Already completed: {{alreadyCompleted}}."
+    },
+    "report": {
+      "title": "Transaction report"
     }
   },
   "recurrences": {
@@ -678,6 +692,9 @@
       },
       "dateOutsideMonth": "Pick a date inside this month.",
       "futureOnlyPlanned": "A date after today can only be planned."
+    },
+    "report": {
+      "title": "Recurrence report"
     }
   },
   "budgets": {
@@ -810,7 +827,11 @@
       "empty": "No movements recorded yet."
     },
     "empty": "No investments found.",
-    "recurringContributions": "Recurring contributions"
+    "recurringContributions": "Recurring contributions",
+    "report": {
+      "title": "Investment report",
+      "includeInactive": "Print archived investments"
+    }
   },
   "transactionCategories": {
     "title": "Categories",
@@ -1015,18 +1036,11 @@
       "title": "New user"
     },
     "report": {
-      "print": "Print",
       "title": "User report",
-      "submit": "Generate PDF",
       "createdPeriod": "Creation period",
       "users": "Users",
       "allUsers": "All users",
-      "includeInactive": "Print inactive users",
-      "orientation": "Orientation",
-      "orientations": {
-        "LANDSCAPE": "Landscape",
-        "PORTRAIT": "Portrait"
-      }
+      "includeInactive": "Print inactive users"
     },
     "details": {
       "title": "User details"
@@ -1185,5 +1199,17 @@
       "description": "Reload to use the latest version of the application.",
       "reload": "Reload"
     }
+  },
+  "reports": {
+    "print": "Print",
+    "submit": "Generate PDF",
+    "orientation": "Orientation",
+    "orientations": {
+      "LANDSCAPE": "Landscape",
+      "PORTRAIT": "Portrait"
+    },
+    "period": "Period",
+    "all": "All",
+    "includeInactive": "Print inactive records"
   }
 }

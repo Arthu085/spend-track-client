@@ -6,6 +6,7 @@ import {
   parseApiResponse,
   parsePaginatedResponse,
 } from '@/core/http/api-envelope';
+import { fetchPdf } from '@/core/http/fetch-pdf';
 import { httpClient } from '@/core/http/http-client';
 import {
   type ArchiveStatusVariables,
@@ -38,6 +39,8 @@ import {
   creditCardSchema,
   creditCardSortBySchema,
 } from '../domain/credit-card.schema';
+import type { CreditCardPurchasesReportParams } from '../domain/credit-card-purchases-report';
+import type { CreditCardsReportParams } from '../domain/credit-cards-report';
 
 export interface CreditCardListParams extends ListSortParams<
   z.infer<typeof creditCardSortBySchema>
@@ -281,3 +284,11 @@ export const deleteCreditCardRefund = async ({
 
   return parseApiResponse(z.null(), response.data);
 };
+
+export const fetchCreditCardsReport = (
+  params: CreditCardsReportParams,
+): Promise<Blob> => fetchPdf('/credit-cards/reports/list', { params });
+
+export const fetchCreditCardPurchasesReport = (
+  params: CreditCardPurchasesReportParams,
+): Promise<Blob> => fetchPdf('/credit-cards/reports/purchases', { params });
