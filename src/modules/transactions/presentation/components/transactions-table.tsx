@@ -18,6 +18,7 @@ import {
 } from 'antd';
 import { useTranslation } from 'react-i18next';
 import type { PaginatedResponse } from '@/core/http/api-envelope';
+import { useCan } from '@/modules/authorization/infra/abilities.queries';
 import { IconActionButton } from '@/shared/components/icon-action-button';
 import { formatDateOnly, todayDateOnly } from '@/shared/date/date-only';
 import { useFeedbackModal } from '@/shared/feedback/use-feedback-modal';
@@ -37,6 +38,7 @@ import {
 } from '../../infra/transactions.queries';
 import { TransactionAmount } from './transaction-amount';
 import { TransactionStateTag } from './transaction-state-tag';
+import { transactionFormDependencies } from './transaction-form.dependencies';
 
 interface TransactionsTableProps {
   query: UseQueryResult<PaginatedResponse<Transaction>>;
@@ -55,6 +57,10 @@ export const TransactionsTable = ({
 }: TransactionsTableProps) => {
   const { t, i18n } = useTranslation();
   const { showError, confirmWarning } = useFeedbackModal();
+  const can = useCan();
+  const canUpdate = can('UPDATE', 'TRANSACTION');
+  const canEdit = can('UPDATE', 'TRANSACTION', transactionFormDependencies);
+  const canView = can('READ', 'TRANSACTION', transactionFormDependencies);
   const { page, limit, setPagination } = listParams;
   const stateMutation = useUpdateTransactionState();
   const deleteMutation = useDeleteTransaction();
@@ -193,18 +199,20 @@ export const TransactionsTable = ({
 
         return (
           <Space>
-            <IconActionButton
-              size="small"
-              icon={isCanceled ? <EyeOutlined /> : <EditOutlined />}
-              label={t(
-                isCanceled
-                  ? 'transactions.actions.view'
-                  : 'transactions.actions.edit',
-                { description },
-              )}
-              onClick={() => onEdit(transaction)}
-            />
-            {isPlanned && (
+            {(isCanceled ? canView : canEdit) && (
+              <IconActionButton
+                size="small"
+                icon={isCanceled ? <EyeOutlined /> : <EditOutlined />}
+                label={t(
+                  isCanceled
+                    ? 'transactions.actions.view'
+                    : 'transactions.actions.edit',
+                  { description },
+                )}
+                onClick={() => onEdit(transaction)}
+              />
+            )}
+            {canUpdate && isPlanned && (
               <IconActionButton
                 size="small"
                 icon={<CheckOutlined />}
@@ -214,7 +222,7 @@ export const TransactionsTable = ({
                 onClick={() => onComplete(transaction)}
               />
             )}
-            {!isCanceled && (
+            {canUpdate && !isCanceled && (
               <IconActionButton
                 size="small"
                 icon={<StopOutlined />}
@@ -228,7 +236,7 @@ export const TransactionsTable = ({
                 onClick={() => cancelTransaction(transaction)}
               />
             )}
-            {isPlanned && (
+            {can('DELETE', 'TRANSACTION') && isPlanned && (
               <Popconfirm
                 title={t('transactions.delete.title')}
                 description={t('transactions.delete.description', {

@@ -1,6 +1,8 @@
 import { HomeOutlined } from '@ant-design/icons';
 import { describe, expect, it } from 'vitest';
 import { AppRoutes } from '@/core/router/app-routes';
+import type { Ability } from '@/modules/authorization/domain/ability.schema';
+import { financialAbilitiesWithout } from '@/test/financial-abilities';
 import {
   type NavigationItem,
   type NavigationSection,
@@ -85,6 +87,39 @@ describe('navigationSections', () => {
       ['navigationSections.investments', [AppRoutes.INVESTMENTS]],
       ['navigationSections.settings', [AppRoutes.FINANCIAL_SETTINGS]],
       ['navigationSections.administration', [AppRoutes.USERS, AppRoutes.ROLES]],
+    ]);
+  });
+
+  it('shows financial pages only with READ on their subject', () => {
+    const visiblePaths = (abilities: Ability[]) =>
+      visibleNavigationSections(navigationSections, abilities).flatMap(
+        ({ items }) => items.map(({ path }) => path),
+      );
+
+    expect(visiblePaths([])).toEqual([
+      AppRoutes.HOME,
+      AppRoutes.FINANCIAL_SETTINGS,
+    ]);
+    expect(visiblePaths(financialAbilitiesWithout('CREDIT_CARD'))).toEqual([
+      AppRoutes.HOME,
+      AppRoutes.DASHBOARD,
+      AppRoutes.TRANSACTIONS,
+      AppRoutes.RECURRENCES,
+      AppRoutes.BUDGETS,
+      AppRoutes.ACCOUNTS,
+      AppRoutes.INVESTMENTS,
+      AppRoutes.FINANCIAL_SETTINGS,
+    ]);
+    expect(
+      visiblePaths([
+        { action: 'READ', subject: 'CREDIT_CARD' },
+        { action: 'CREATE', subject: 'TRANSACTION' },
+      ]),
+    ).toEqual([
+      AppRoutes.HOME,
+      AppRoutes.CREDIT_CARDS,
+      AppRoutes.CREDIT_CARD_PURCHASES,
+      AppRoutes.FINANCIAL_SETTINGS,
     ]);
   });
 });

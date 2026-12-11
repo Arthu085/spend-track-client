@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { investmentMovementsPath } from '@/core/router/app-routes';
+import { useCan } from '@/modules/authorization/infra/abilities.queries';
 import {
   accountsWithOverlappingSuggestions,
   resultingTotalOf,
@@ -51,6 +52,7 @@ interface SavingPlanCardProps {
 const SavingPlanCard = ({ plan, onConfirm, onAccept }: SavingPlanCardProps) => {
   const { t, i18n } = useTranslation();
   const money = (amount: string) => formatMoney(amount, i18n.language);
+  const can = useCan();
   const {
     recurrence,
     investment,
@@ -64,10 +66,12 @@ const SavingPlanCard = ({ plan, onConfirm, onAccept }: SavingPlanCardProps) => {
     minimumRetainedBalance,
     canAcceptAdditional,
   } = plan;
-  const hasActions =
-    mandatory.plannedOccurrences.length > 0 ||
-    canAcceptAdditional ||
-    additional !== null;
+  const toConfirm = can('UPDATE', 'RECURRENCE')
+    ? mandatory.plannedOccurrences
+    : [];
+  const showsAccept = canAcceptAdditional && can('CREATE', 'RECURRENCE');
+  const showsMovements = additional !== null && can('READ', 'INVESTMENT');
+  const hasActions = toConfirm.length > 0 || showsAccept || showsMovements;
 
   return (
     <Card size="small" role="group" aria-label={recurrence.description}>
@@ -161,7 +165,7 @@ const SavingPlanCard = ({ plan, onConfirm, onAccept }: SavingPlanCardProps) => {
         )}
         {hasActions && (
           <Flex gap="small" align="center" wrap>
-            {mandatory.plannedOccurrences.map((occurrence) => (
+            {toConfirm.map((occurrence) => (
               <Space key={occurrence.uuid} size="small" wrap>
                 <Button
                   size="small"
@@ -177,7 +181,7 @@ const SavingPlanCard = ({ plan, onConfirm, onAccept }: SavingPlanCardProps) => {
                 )}
               </Space>
             ))}
-            {canAcceptAdditional && (
+            {showsAccept && (
               <Button
                 size="small"
                 type="primary"
@@ -186,7 +190,7 @@ const SavingPlanCard = ({ plan, onConfirm, onAccept }: SavingPlanCardProps) => {
                 {t('dashboard.savingPlans.accept')}
               </Button>
             )}
-            {additional && (
+            {showsMovements && (
               <Link to={investmentMovementsPath(investment.uuid)}>
                 {t('dashboard.savingPlans.viewMovements')}
               </Link>

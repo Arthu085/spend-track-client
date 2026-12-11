@@ -7,6 +7,7 @@ import {
   buildCreditCard,
   buildCreditCardPurchase,
 } from '@/test/credit-card-fixture';
+import { financialAbilitiesWithout } from '@/test/financial-abilities';
 import { findDialog } from '@/test/find-dialog';
 import {
   columnHeader,
@@ -45,6 +46,43 @@ describe('CreditCardPurchasesPage', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it('hides the purchase form and the category filter without READ on categories', async () => {
+    const { sent } = renderPurchases({
+      'GET /users/me/abilities': envelope(
+        financialAbilitiesWithout('TRANSACTION_CATEGORY'),
+      ),
+    });
+
+    const row = await findRow(shoes.uuid);
+    expect(
+      screen.queryByRole('button', {
+        name: new RegExp(i18n.t('creditCards.purchases.create.title')),
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(row).queryByRole('button', {
+        name: i18n.t('creditCards.actions.editPurchase', {
+          description: shoes.description,
+        }),
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(row).getByRole('button', {
+        name: i18n.t('creditCards.actions.refund', {
+          description: shoes.description,
+        }),
+      }),
+    ).toBeInTheDocument();
+    const filters = screen.getByRole('search');
+    expect(
+      within(filters).getByLabelText(i18n.t('creditCards.fields.card')),
+    ).toBeInTheDocument();
+    expect(
+      within(filters).queryByLabelText(i18n.t('creditCards.fields.category')),
+    ).not.toBeInTheDocument();
+    expect(sent('GET /transaction-categories')).toHaveLength(0);
   });
 
   it("lists the month's purchases with their installments", async () => {

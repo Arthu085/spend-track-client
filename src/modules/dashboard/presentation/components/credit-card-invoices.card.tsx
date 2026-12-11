@@ -3,6 +3,7 @@ import { Empty, Flex, type TableColumnsType, Typography } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { AppRoutes } from '@/core/router/app-routes';
+import { useCan } from '@/modules/authorization/infra/abilities.queries';
 import type { CreditCardInvoice } from '@/modules/credit-cards/domain/credit-card.schema';
 import { CreditCardInvoiceModal } from '@/modules/credit-cards/presentation/components/credit-card-invoice.modal';
 import { formatInvoiceMonth } from '@/modules/credit-cards/presentation/components/invoice-month';
@@ -30,6 +31,8 @@ export const CreditCardInvoicesCard = ({
 }: CreditCardInvoicesCardProps) => {
   const { t, i18n } = useTranslation();
   const viewing = useModalTarget<string>();
+  const can = useCan();
+  const canReadCards = can('READ', 'CREDIT_CARD');
 
   const invoiceMonth = ({ referenceMonth }: CreditCardInvoice) =>
     formatInvoiceMonth(referenceMonth, i18n.language);
@@ -78,11 +81,16 @@ export const CreditCardInvoicesCard = ({
       align: 'right',
       render: (_, { outstanding }) => <MoneyText amount={outstanding} strong />,
     },
-    {
-      title: t('creditCards.fields.actions'),
-      key: 'actions',
-      render: (_, invoice) => viewAction(invoice),
-    },
+    ...(canReadCards
+      ? [
+          {
+            title: t('creditCards.fields.actions'),
+            key: 'actions',
+            render: (_: unknown, invoice: CreditCardInvoice) =>
+              viewAction(invoice),
+          },
+        ]
+      : []),
   ];
 
   const plannedColumns: TableColumnsType<DashboardPlannedCardCharge> = [
@@ -123,9 +131,11 @@ export const CreditCardInvoicesCard = ({
         <Typography.Text type="secondary">
           {t('dashboard.creditCards.plannedHint')}
         </Typography.Text>
-        <Link to={AppRoutes.RECURRENCES}>
-          {t('dashboard.creditCards.manageRecurrences')}
-        </Link>
+        {can('READ', 'RECURRENCE') && (
+          <Link to={AppRoutes.RECURRENCES}>
+            {t('dashboard.creditCards.manageRecurrences')}
+          </Link>
+        )}
       </Flex>
       <ResponsiveTable
         columns={plannedColumns}
@@ -153,9 +163,11 @@ export const CreditCardInvoicesCard = ({
       card="CREDIT_CARD_INVOICES"
       title={t('dashboard.creditCards.title')}
       extra={
-        <Link to={AppRoutes.CREDIT_CARDS}>
-          {t('dashboard.creditCards.manage')}
-        </Link>
+        canReadCards && (
+          <Link to={AppRoutes.CREDIT_CARDS}>
+            {t('dashboard.creditCards.manage')}
+          </Link>
+        )
       }
     >
       <Flex vertical gap="small">
@@ -208,7 +220,7 @@ export const CreditCardInvoicesCard = ({
               title: invoice.card.name,
               description: invoiceMonth(invoice),
               amount: <MoneyText amount={invoice.outstanding} strong />,
-              action: viewAction(invoice),
+              action: canReadCards && viewAction(invoice),
               extra: (
                 <Flex align="center" gap="small" wrap>
                   <Typography.Text type="secondary">

@@ -118,7 +118,7 @@ export const fetchPendingConfirmations = async (
 export const bulkConfirmTransactions = async (
   items: BulkConfirmationItem[],
 ): Promise<BulkConfirmation> => {
-  const response = await httpClient.post<unknown>(
+  const response = await httpClient.put<unknown>(
     '/transactions/bulk-confirmation',
     { items },
   );

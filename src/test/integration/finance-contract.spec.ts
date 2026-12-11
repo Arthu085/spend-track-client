@@ -62,6 +62,13 @@ import {
 import { centsToMoney, moneyToCents } from '@/shared/money/money';
 import { DATE_ONLY_FORMAT, todayDateOnly } from '@/shared/date/date-only';
 import { fetchDashboard } from '@/modules/dashboard/infra/dashboard.api';
+import { hasBudget } from '@/modules/budgets/domain/budget.schema';
+import {
+  createBudget,
+  deleteBudget,
+  fetchBudget,
+  updateBudget,
+} from '@/modules/budgets/infra/budgets.api';
 import {
   confirmTransactionsInChunks,
   createTransaction,
@@ -859,6 +866,31 @@ describe('real backend finance contracts', () => {
         { uuid: overdue.uuid, completedOn: todayDateOnly() },
       ]),
     ).toMatchObject([{ outcome: 'ALREADY_COMPLETED' }]);
+  });
+
+  it('creates a month budget once and replaces only an existing one', async () => {
+    const month = { year: 2031, month: 3 };
+    const limits = (totalLimit: string) => ({
+      month,
+      payload: { totalLimit, categoryLimits: [] },
+    });
+
+    expect(hasBudget(await fetchBudget(month))).toBe(false);
+    await expectStatus(updateBudget(limits('900.00')), 404);
+
+    const created = await createBudget(limits('1000.00'));
+
+    expect(created.data).toMatchObject({ ...month, totalLimit: '1000.00' });
+    expect(hasBudget(created.data)).toBe(true);
+    await expectStatus(createBudget(limits('1100.00')), 409);
+
+    const updated = await updateBudget(limits('1200.50'));
+
+    expect(updated.data.totalLimit).toBe('1200.50');
+    expect((await fetchBudget(month)).totalLimit).toBe('1200.50');
+
+    await deleteBudget(month);
+    expect(hasBudget(await fetchBudget(month))).toBe(false);
   });
 
   it('plans a recurring contribution and records an additional one only when accepted', async () => {

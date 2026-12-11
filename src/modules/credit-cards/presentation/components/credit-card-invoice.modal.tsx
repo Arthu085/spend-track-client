@@ -18,6 +18,7 @@ import {
 } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { getApiErrorMessage } from '@/core/http/api-error';
+import { useCan } from '@/modules/authorization/infra/abilities.queries';
 import { IconActionButton } from '@/shared/components/icon-action-button';
 import { formatDateOnly } from '@/shared/date/date-only';
 import { useFeedbackModal } from '@/shared/feedback/use-feedback-modal';
@@ -54,6 +55,8 @@ export const CreditCardInvoiceModal = ({
 }: CreditCardInvoiceModalProps) => {
   const { t, i18n } = useTranslation();
   const { showError, confirmWarning } = useFeedbackModal();
+  const can = useCan();
+  const canPay = can('CREATE', 'CREDIT_CARD', ['ACCOUNT']);
   const {
     data: invoice,
     error,
@@ -166,6 +169,7 @@ export const CreditCardInvoiceModal = ({
       title: t('creditCards.fields.actions'),
       key: 'actions',
       render: (_, payment) =>
+        can('UPDATE', 'CREDIT_CARD') &&
         payment.canceledAt === null && (
           <IconActionButton
             size="small"
@@ -217,23 +221,25 @@ export const CreditCardInvoiceModal = ({
         <Flex vertical gap="small">
           <Flex justify="space-between" align="center" gap="middle" wrap>
             <InvoiceStatusTag {...invoice} />
-            <Flex gap="small" wrap>
-              <Button
-                icon={<HistoryOutlined />}
-                disabled={!isPositiveMoney(invoice.outstanding)}
-                onClick={() => settling.show(invoice)}
-              >
-                {t('creditCards.historical.title')}
-              </Button>
-              <Button
-                type="primary"
-                icon={<DollarOutlined />}
-                disabled={!isPositiveMoney(invoice.outstanding)}
-                onClick={() => paying.show(invoice)}
-              >
-                {t('creditCards.pay.title')}
-              </Button>
-            </Flex>
+            {canPay && (
+              <Flex gap="small" wrap>
+                <Button
+                  icon={<HistoryOutlined />}
+                  disabled={!isPositiveMoney(invoice.outstanding)}
+                  onClick={() => settling.show(invoice)}
+                >
+                  {t('creditCards.historical.title')}
+                </Button>
+                <Button
+                  type="primary"
+                  icon={<DollarOutlined />}
+                  disabled={!isPositiveMoney(invoice.outstanding)}
+                  onClick={() => paying.show(invoice)}
+                >
+                  {t('creditCards.pay.title')}
+                </Button>
+              </Flex>
+            )}
           </Flex>
           <Descriptions
             size="small"
@@ -347,16 +353,20 @@ export const CreditCardInvoiceModal = ({
           />
         </Flex>
       )}
-      <PayInvoiceModal
-        open={paying.open}
-        invoice={paying.target}
-        onClose={paying.close}
-      />
-      <RecordHistoricalPaymentModal
-        open={settling.open}
-        invoice={settling.target}
-        onClose={settling.close}
-      />
+      {canPay && (
+        <>
+          <PayInvoiceModal
+            open={paying.open}
+            invoice={paying.target}
+            onClose={paying.close}
+          />
+          <RecordHistoricalPaymentModal
+            open={settling.open}
+            invoice={settling.target}
+            onClose={settling.close}
+          />
+        </>
+      )}
     </Modal>
   );
 };

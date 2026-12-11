@@ -3,6 +3,7 @@ import { Button, Card, Flex } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppRoutes } from '@/core/router/app-routes';
+import { useCan } from '@/modules/authorization/infra/abilities.queries';
 import { usePreferences } from '@/modules/preferences/infra/preferences.queries';
 import { ButtonLink } from '@/shared/components/button-link';
 import { PageLoader } from '@/shared/components/page-loader';
@@ -27,6 +28,7 @@ import {
   creditCardPurchaseSortBySchema,
 } from '../../domain/credit-card.schema';
 import { useCreditCardPurchases } from '../../infra/credit-cards.queries';
+import { creditCardPurchaseFormDependencies } from '../components/credit-card-purchase-form.dependencies';
 import { CreditCardPurchaseFormModal } from '../components/credit-card-purchase-form.modal';
 import { CreditCardPurchasesFilters } from '../components/credit-card-purchases-filters';
 import { CreditCardPurchasesReportModal } from '../components/credit-card-purchases-report.modal';
@@ -45,6 +47,7 @@ const PurchasesOfMonth = ({
   onMonthChange,
 }: PurchasesOfMonthProps) => {
   const { t } = useTranslation();
+  const can = useCan();
   const listParams = useListParams(creditCardPurchaseFiltersShape);
   const listSorting = useListSorting(creditCardPurchaseSortBySchema);
   const { page, limit, filters } = listParams;
@@ -64,13 +67,15 @@ const PurchasesOfMonth = ({
       <ListPageHeader
         title={t('creditCards.purchases.title')}
         primaryAction={
-          <Button
-            type="primary"
-            icon={<PlusOutlined />}
-            onClick={() => editor.show()}
-          >
-            {t('creditCards.purchases.create.title')}
-          </Button>
+          can('CREATE', 'CREDIT_CARD', creditCardPurchaseFormDependencies) && (
+            <Button
+              type="primary"
+              icon={<PlusOutlined />}
+              onClick={() => editor.show()}
+            >
+              {t('creditCards.purchases.create.title')}
+            </Button>
+          )
         }
         secondaryActions={
           <>

@@ -198,7 +198,7 @@ subjects. Permission schemas and grouping accept new nonempty action and subject
 without a frontend catalog change.
 
 `AbilityGuard` wraps routes that need an ability: it shows a loader while abilities load, the
-forbidden page when the user lacks the ability, and the route otherwise. A failed initial abilities query
+forbidden page when the user lacks the ability (or redirects to `redirectTo` when given), and the route otherwise. A failed initial abilities query
 is thrown to the route error boundary. `useRoles()` reads `GET /roles` (`READ` on `ROLE`), and
 `RoleSelect` offers those roles with their localized labels and explicit loading and error states.
 User forms offer active roles and retain assigned inactive roles visibly; inactive roles can be
@@ -223,9 +223,10 @@ user menu also links to the change requests page, and a dot on the user's name a
 change requests. Menu
 entries are declared in `sidebar/navigation.ts` as titled sections (`navigationSections`), with shared user
 and the user, role, and finance page metadata in `core/router/page-metadata.ts` also used by home
-shortcuts. For every signed-in user, General holds Home and the dashboard; Cash flow lists transactions, recurrences,
+shortcuts. General holds Home and the dashboard; Cash flow lists transactions, recurrences,
 and budgets; Accounts and cards lists accounts, credit cards, and card purchases; Investments and Settings hold the
-investments and financial settings pages. Administration lists the ability-filtered Users and Roles entries. An entry with an `ability` is shown only when the
+investments and financial settings pages. Financial entries need `READ` on their subject (see
+[Financial abilities](#financial-abilities)); Home and financial settings are shown to every signed-in user. Administration lists the ability-filtered Users and Roles entries. An entry with an `ability` is shown only when the
 user has it, and while abilities load, only entries without one are shown; a section with no visible
 entry is hidden. In the expanded menu each section is a collapsible submenu: clicking its title
 shows or hides its entries, several sections can be open at once, and the section holding the
@@ -343,8 +344,9 @@ Shared building blocks for feature pages:
 ### Financial data
 
 Every signed-in user, including an admin, sees only their own accounts, personal categories,
-preferences, and dashboard; the API enforces this and answers `404` for another user's records, so
-financial pages need no ability guard. Amounts travel as decimal strings in BRL (`"1020.80"`, up to
+preferences, and dashboard; the API enforces this and answers `404` for another user's records.
+Abilities decide which financial modules a user reaches, as described in
+[Financial abilities](#financial-abilities). Amounts travel as decimal strings in BRL (`"1020.80"`, up to
 two decimals) and stay strings in the client: `moneySchema` validates them (`positiveMoneyInputSchema`
 for amounts that must be greater than zero, `nonNegativeMoneyInputSchema` for zero or more), `MoneyText` formats them with `Intl.NumberFormat` and
 marks negative values (`signed` also shows the sign and marks positive values), and `MoneyInput` edits them in string mode so
@@ -356,11 +358,64 @@ date picker the day order of the current language, and `todayDateOnly` gives tod
 keeps the month in the URL (`?year=2026&month=11`) and returns a paginated list to its first page
 (`shared/date/`).
 
+### Financial abilities
+
+Each financial module has an ability subject, and the API checks it on every route by HTTP method:
+`GET` needs `READ`, `POST` needs `CREATE` and `READ`, `PATCH` and `PUT` need `UPDATE` and `READ`, and
+`DELETE` needs `DELETE` and `READ` (report PDFs are `GET`s and need `READ`). A missing ability is a
+`403` whose message `getApiErrorMessage` shows like any other API error. Financial settings
+preferences need no ability.
+
+| Subject                | Pages and API routes                                                           |
+| ---------------------- | ------------------------------------------------------------------------------ |
+| `DASHBOARD`            | `/` and `GET /dashboard`                                                       |
+| `TRANSACTION`          | `/transactions`, transactions, pending confirmations, and bulk confirmation    |
+| `RECURRENCE`           | `/recurrences`, recurrences, occurrences, and saving plans                     |
+| `BUDGET`               | `/budgets` and `/budgets/:year/:month`                                         |
+| `INVESTMENT`           | `/investments`, `/investments/:uuid/movements`, movements, and valuations      |
+| `ACCOUNT`              | `/accounts` and accounts                                                       |
+| `CREDIT_CARD`          | `/credit-cards`, its invoices, `/credit-card-purchases`, payments, and refunds |
+| `TRANSACTION_CATEGORY` | The categories panel of `/settings` and `/transaction-categories`              |
+
+Each financial page route sits behind `AbilityGuard` with `READ` on its subject, and its menu entry
+and home shortcut need the same ability. Without `READ` on `DASHBOARD`, `/` (where sign-in lands)
+redirects to `/home` instead of showing the forbidden page. `/settings` stays open to everyone, and
+its categories panel needs `READ` on `TRANSACTION_CATEGORY`. Page actions follow the API rule:
+`useCan()` (`authorization/infra/abilities.queries.ts`) returns `can(action, subject)`, which for an
+action other than `READ` also requires `READ` on the subject. Create buttons and actions that post a
+record (contributions, withdrawals, valuations, refunds, invoice payments, creating or copying a
+month's budget) need `CREATE`; edit buttons, status switches, and state changes (complete, confirm
+pending transactions in bulk, cancel, pause, end, confirm or skip an occurrence, cancel a payment,
+edit a budget) need `UPDATE`; delete buttons need `DELETE`. Actions the user cannot perform are
+hidden, and print buttons stay on every page the user can read.
+
+Some screens also read other modules. `can(action, subject, dependencies)` additionally requires
+`READ` on each dependency, so a form whose selects list another module is hidden instead of opening
+onto a `403`. The dependency lists live next to their forms (`*.dependencies.ts`). Display-only uses
+degrade: a filter select is dropped, a link to a page the user cannot open is hidden, and a query to
+a module the user cannot read is not sent.
+
+| Screen or action                                                                 | Depends on                        | Without the dependency                                                                           |
+| -------------------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Transaction form (create, edit, view a canceled one; also from the dashboard)    | `ACCOUNT`, `TRANSACTION_CATEGORY` | Hidden; complete, cancel, and delete stay                                                        |
+| Transactions filters and report                                                  | `ACCOUNT`, `TRANSACTION_CATEGORY` | The account or category select is dropped                                                        |
+| Card purchase form (create, edit; also from the dashboard)                       | `TRANSACTION_CATEGORY`            | Hidden; refunds and deletion stay                                                                |
+| Card purchases filters and report                                                | `TRANSACTION_CATEGORY`            | The category select is dropped                                                                   |
+| Invoice payment and historical payment                                           | `ACCOUNT`                         | Hidden; canceling a payment stays                                                                |
+| Recurrence form (create, edit)                                                   | `ACCOUNT`, `TRANSACTION_CATEGORY` | Hidden; pause, resume, end, and occurrence actions stay                                          |
+| Recurrence form card charges and investment contributions                        | `CREDIT_CARD`, `INVESTMENT`       | The card target or the contribution type is not offered, and `GET /credit-cards` is not sent     |
+| Investment contribution and withdrawal (also from the dashboard)                 | `ACCOUNT`                         | Hidden; valuation stays                                                                          |
+| Investments "Recurring contributions" link                                       | `RECURRENCE`                      | Hidden                                                                                           |
+| Budget form (create, edit, copy)                                                 | `TRANSACTION_CATEGORY`            | Hidden; deletion stays                                                                           |
+| Budgets page figures                                                             | `DASHBOARD`                       | `GET /dashboard` is not sent; a card lists the overall and category limits without spent amounts |
+| Dashboard links (attention strip, card footers, view all, manage, add account)   | The linked page's subject         | The link is hidden; the attention message stays                                                  |
+| Dashboard actions (complete, confirm pending, view invoice, saving plan actions) | Their own subject and action      | Hidden                                                                                           |
+
 ### Home
 
 `/home` greets the user by name and shows a card linking to each page they can reach, declared in
-`home-shortcuts.ts`: the dashboard, transactions, recurrences, budgets, investments, accounts, credit cards, card purchases, and financial settings for everyone, Users and Roles
-with the same abilities as their menu entries, My account for everyone, and Change requests only for
+`home-shortcuts.ts`: the dashboard, transactions, recurrences, budgets, investments, accounts, credit cards, card purchases, Users,
+and Roles with the same abilities as their menu entries, financial settings and My account for everyone, and Change requests only for
 a user holding `ADMIN`, with the pending count. Its shortcut grid shows a skeleton until the initial
 abilities query settles, so late permission-based entries do not move existing shortcuts.
 
@@ -439,7 +494,8 @@ Transaction indicators, each with its own empty state:
   today stay visible but unselected until chosen, and rows that cannot be confirmed are disabled
   with the reason. One effective date (today by default) applies to all rows, each row can override
   it, and a date after today or before the account's opening date blocks the submit. The modal
-  totals the selection by type and says that card charges and investment contributions are not included. Selections over
+  totals the selection by type and says that card charges and investment contributions are not included. Confirming
+  sends `PUT /transactions/bulk-confirmation`, and the button needs `UPDATE` on `TRANSACTION`. Selections over
   200 go out sequentially in chunks of 200 and their results are aggregated. After a partial failure
   the modal lists only the failed rows with their reasons and retries only those. The review stays
   open with that state whatever the background refresh of the list answers.
@@ -666,7 +722,7 @@ operation changes.
 
 ### Budgets
 
-The `budgets` module mirrors the API's monthly budgets (`GET`, `PUT`, and `DELETE
+The `budgets` module mirrors the API's monthly budgets (`GET`, `POST`, `PUT`, and `DELETE
 /budgets/:year/:month`): an optional overall limit and optional limits for expense categories. Budgets
 are guidance only; the API never blocks a transaction above a limit.
 
@@ -676,13 +732,16 @@ are guidance only; the API never blocks a transaction above a limit.
   so its figures always match the dashboard: spending against each limit follows the spending
   perspective and counts planned expenses once. `spendingGuidance.remaining` is the overall limit
   minus the month's expenses (or the available balance when there is no overall limit), and the daily
-  allowance divides it by the remaining days; a past month shows none.
+  allowance divides it by the remaining days; a past month shows none. A user without `READ` on
+  `DASHBOARD` sees only the month's limits instead (see [Financial abilities](#financial-abilities)).
 - **Edit:** a form modal sets the overall limit (optional when category limits exist) and a list of
   category limits, each category at most once. Only active expense categories can be added; a
-  category already in the month's budget stays selectable after being archived. Saving replaces
-  the whole month with `PUT`.
-- **Copy previous month:** for a month without a budget, prefills the form with the previous
-  month's limits, or says that month has none.
+  category already in the month's budget stays selectable after being archived. Saving a month
+  without a budget creates it with `POST` (needs `CREATE`); saving an existing one replaces the whole
+  month with `PUT` (needs `UPDATE`). When another session created the month's budget first, the API
+  answers `409`: the error is shown, the form closes, and the month reloads so it can be edited.
+- **Copy previous month:** for a month without a budget, prefills the creation form with the
+  previous month's limits, or says that month has none.
 - **Delete:** removes the month's limits after a warning; transactions never change.
 - **Freshness:** budget mutations show the API message and invalidate the budget and dashboard
   queries.

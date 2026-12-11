@@ -2,6 +2,7 @@ import { PlusOutlined } from '@ant-design/icons';
 import { Button, Flex } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useCan } from '@/modules/authorization/infra/abilities.queries';
 import { ListPageHeader } from '@/shared/list/list-page-header';
 import { useListParams } from '@/shared/list/use-list-params';
 import { useListSorting } from '@/shared/list/use-list-sorting';
@@ -22,6 +23,7 @@ type EditorState = { mode: 'create' } | { mode: 'edit'; account: Account };
 
 export const AccountsPage = () => {
   const { t } = useTranslation();
+  const can = useCan();
   const listParams = useListParams(accountFiltersShape, defaultAccountFilters);
   const listSorting = useListSorting(accountSortBySchema);
   const { page, limit, filters } = listParams;
@@ -39,13 +41,15 @@ export const AccountsPage = () => {
       <ListPageHeader
         title={t('accounts.title')}
         primaryAction={
-          <Button
-            type="primary"
-            icon={<PlusOutlined />}
-            onClick={() => setEditor({ mode: 'create' })}
-          >
-            {t('accounts.create.title')}
-          </Button>
+          can('CREATE', 'ACCOUNT') && (
+            <Button
+              type="primary"
+              icon={<PlusOutlined />}
+              onClick={() => setEditor({ mode: 'create' })}
+            >
+              {t('accounts.create.title')}
+            </Button>
+          )
         }
         secondaryActions={
           <PrintReportButton onClick={() => setPrinting(true)} />

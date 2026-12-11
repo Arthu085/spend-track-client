@@ -9,6 +9,10 @@ import type { Ability } from '@/modules/authorization/domain/ability.schema';
 import type { Role } from '@/modules/authorization/domain/role.schema';
 import type { UserChangeRequest } from '@/modules/users/domain/user-change-request.schema';
 import type { UserDetail } from '@/modules/users/domain/user.schema';
+import {
+  financialAbilities,
+  financialAbilitiesWithout,
+} from '@/test/financial-abilities';
 import { stubHttpRoutes } from '@/test/http-stub';
 import { renderRoute } from '@/test/render-route';
 
@@ -116,7 +120,10 @@ describe('HomePage', () => {
   });
 
   it('greets the user and links only to the pages they can reach', async () => {
-    renderHome({ roles: [], abilities: [{ action: 'READ', subject: 'USER' }] });
+    renderHome({
+      roles: [],
+      abilities: [{ action: 'READ', subject: 'USER' }, ...financialAbilities],
+    });
 
     expect(
       await screen.findByRole('heading', {
@@ -175,5 +182,31 @@ describe('HomePage', () => {
       await within(changeRequestsLink).findByText('1'),
     ).toBeInTheDocument();
     expect(queryShortcut('navigation.users')).not.toBeInTheDocument();
+  });
+
+  it('hides the financial shortcuts whose READ ability the user lacks', async () => {
+    renderHome({
+      roles: [],
+      abilities: financialAbilitiesWithout(
+        'DASHBOARD',
+        { action: 'READ', subject: 'BUDGET' },
+        'CREDIT_CARD',
+      ),
+    });
+
+    expect(await findShortcut('navigation.transactions')).toHaveAttribute(
+      'href',
+      AppRoutes.TRANSACTIONS,
+    );
+    expect(await findShortcut('navigation.financialSettings')).toHaveAttribute(
+      'href',
+      AppRoutes.FINANCIAL_SETTINGS,
+    );
+    expect(queryShortcut('navigation.dashboard')).not.toBeInTheDocument();
+    expect(queryShortcut('navigation.budgets')).not.toBeInTheDocument();
+    expect(queryShortcut('navigation.creditCards')).not.toBeInTheDocument();
+    expect(
+      queryShortcut('navigation.creditCardPurchases'),
+    ).not.toBeInTheDocument();
   });
 });

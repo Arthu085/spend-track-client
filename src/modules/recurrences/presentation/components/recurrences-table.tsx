@@ -12,6 +12,7 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import { Badge, Flex, Space, type TableColumnsType, Typography } from 'antd';
 import { useTranslation } from 'react-i18next';
 import type { PaginatedResponse } from '@/core/http/api-envelope';
+import { useCan } from '@/modules/authorization/infra/abilities.queries';
 import { IconActionButton } from '@/shared/components/icon-action-button';
 import { formatDateOnly } from '@/shared/date/date-only';
 import { useFeedbackModal } from '@/shared/feedback/use-feedback-modal';
@@ -29,6 +30,7 @@ import {
 } from '../../domain/recurrence.schema';
 import { useUpdateRecurrenceState } from '../../infra/recurrences.queries';
 import { RecurrenceStateTag } from './recurrence-state-tag';
+import { recurrenceFormDependencies } from './recurrence-form.dependencies';
 
 interface RecurrencesTableProps {
   query: UseQueryResult<PaginatedResponse<Recurrence>>;
@@ -49,6 +51,7 @@ export const RecurrencesTable = ({
 }: RecurrencesTableProps) => {
   const { t, i18n } = useTranslation();
   const { showError, confirmWarning } = useFeedbackModal();
+  const can = useCan();
   const stateMutation = useUpdateRecurrenceState();
   const formatDate = (date: string) => formatDateOnly(date, i18n.language);
 
@@ -194,14 +197,16 @@ export const RecurrencesTable = ({
               })}
               onClick={() => onShowOccurrences(recurrence)}
             />
-            {!isRecurrenceEnded(recurrence) && (
+            {can('UPDATE', 'RECURRENCE') && !isRecurrenceEnded(recurrence) && (
               <>
-                <IconActionButton
-                  size="small"
-                  icon={<EditOutlined />}
-                  label={t('recurrences.actions.edit', { description })}
-                  onClick={() => onEdit(recurrence)}
-                />
+                {can('UPDATE', 'RECURRENCE', recurrenceFormDependencies) && (
+                  <IconActionButton
+                    size="small"
+                    icon={<EditOutlined />}
+                    label={t('recurrences.actions.edit', { description })}
+                    onClick={() => onEdit(recurrence)}
+                  />
+                )}
                 {state === 'PAUSED' ? (
                   <IconActionButton
                     size="small"

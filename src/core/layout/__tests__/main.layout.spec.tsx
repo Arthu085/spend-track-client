@@ -19,6 +19,7 @@ import { csrfResponse, requestKey, stubHttpRoutes } from '@/test/http-stub';
 import { createMatchMedia } from '@/test/match-media';
 import { renderRoute } from '@/test/render-route';
 import { SIDEBAR_COLLAPSED_STORAGE_KEY } from '../sidebar/use-sidebar-collapsed';
+import { financialAbilities } from '@/test/financial-abilities';
 
 const user: UserDetail = {
   uuid: '6f1c2a54-2d0e-4a4b-9a43-2f1f1d7c9b10',
@@ -39,7 +40,10 @@ const envelope = (data: unknown) => ({ status: 200, data: { data, meta: {} } });
 const signedInRoutes = {
   ...dashboardRoutes,
   'GET /users/me': envelope(user),
-  'GET /users/me/abilities': envelope([{ action: 'READ', subject: 'USER' }]),
+  'GET /users/me/abilities': envelope([
+    { action: 'READ', subject: 'USER' },
+    ...financialAbilities,
+  ]),
   'GET /users/me/change-requests': envelope([]),
 };
 
@@ -81,7 +85,7 @@ describe('MainLayout', () => {
       name: i18n.t('layout.navigation'),
     });
     expect(
-      within(navigation).getByRole('link', {
+      await within(navigation).findByRole('link', {
         name: i18n.t('navigation.dashboard'),
       }),
     ).toHaveAttribute('href', AppRoutes.DASHBOARD);
@@ -198,6 +202,7 @@ describe('MainLayout', () => {
     renderRoute(AppRoutes.DASHBOARD);
 
     const toggle = await sidebarToggle();
+    await navigationLink(i18n.t('navigation.dashboard'));
     fireEvent.click(await sectionButton(i18n.t('navigationSections.settings')));
     const label = i18n.t('navigation.financialSettings');
     expect(await navigationLink(label)).toHaveAttribute('title', label);

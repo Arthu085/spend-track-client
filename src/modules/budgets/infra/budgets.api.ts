@@ -20,13 +20,24 @@ export const fetchBudget = async (month: MonthRef): Promise<Budget> => {
   return parseApiData(budgetSchema, response.data);
 };
 
-export const saveBudget = async ({
-  month,
-  payload,
-}: {
+interface SaveBudgetInput {
   month: MonthRef;
   payload: BudgetPayload;
-}): Promise<ApiResponse<Budget>> => {
+}
+
+export const createBudget = async ({
+  month,
+  payload,
+}: SaveBudgetInput): Promise<ApiResponse<Budget>> => {
+  const response = await httpClient.post<unknown>(budgetPath(month), payload);
+
+  return parseApiResponse(budgetSchema, response.data);
+};
+
+export const updateBudget = async ({
+  month,
+  payload,
+}: SaveBudgetInput): Promise<ApiResponse<Budget>> => {
   const response = await httpClient.put<unknown>(budgetPath(month), payload);
 
   return parseApiResponse(budgetSchema, response.data);

@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getApiErrorMessage } from '@/core/http/api-error';
+import { useCan } from '@/modules/authorization/infra/abilities.queries';
 import { useDashboard } from '@/modules/dashboard/infra/dashboard.queries';
 import { BudgetCard } from '@/modules/dashboard/presentation/components/budget.card';
 import { usePreferences } from '@/modules/preferences/infra/preferences.queries';
@@ -32,19 +33,24 @@ import {
   useBudget,
   useDeleteBudget,
 } from '../../infra/budgets.queries';
+import { budgetFormDependencies } from '../components/budget-form.dependencies';
 import { BudgetFormModal } from '../components/budget-form.modal';
+import { BudgetLimitsCard } from '../components/budget-limits.card';
 
 interface BudgetDraft {
+  creating: boolean;
   initialValues: BudgetForm;
   retained: readonly BudgetCategoryLimit[];
 }
 
-const draftOf = (budget: Budget): BudgetDraft => ({
+const draftOf = (budget: Budget, creating: boolean): BudgetDraft => ({
+  creating,
   initialValues: toBudgetForm(budget),
   retained: budget.categoryLimits,
 });
 
 const emptyDraft: BudgetDraft = {
+  creating: true,
   initialValues: { categoryLimits: [] },
   retained: [],
 };
@@ -64,8 +70,13 @@ const BudgetOfMonth = ({
   const { message } = App.useApp();
   const queryClient = useQueryClient();
   const { showError, confirmWarning } = useFeedbackModal();
+  const can = useCan();
+  const canCreate = can('CREATE', 'BUDGET', budgetFormDependencies);
+  const canUpdate = can('UPDATE', 'BUDGET', budgetFormDependencies);
+  const canReadDashboard = can('READ', 'DASHBOARD');
+  const canDelete = can('DELETE', 'BUDGET');
   const budgetQuery = useBudget(month);
-  const dashboardQuery = useDashboard(month);
+  const dashboardQuery = useDashboard(month, { enabled: canReadDashboard });
   const deleteMutation = useDeleteBudget();
   const [draft, setDraft] = useState<BudgetDraft>();
   const [copying, setCopying] = useState(false);
@@ -84,7 +95,7 @@ const BudgetOfMonth = ({
       );
 
       if (hasBudget(previous)) {
-        setDraft(draftOf(previous));
+        setDraft(draftOf(previous, true));
       } else {
         message.info(
           t('budgets.copy.empty', {
@@ -125,25 +136,29 @@ const BudgetOfMonth = ({
             current={currentMonth}
             onChange={onMonthChange}
           />
-          {budget && (
+          {budget && (configured ? canUpdate || canDelete : canCreate) && (
             <Flex gap="small" wrap>
               {configured ? (
                 <>
-                  <Button
-                    type="primary"
-                    icon={<EditOutlined />}
-                    onClick={() => setDraft(draftOf(budget))}
-                  >
-                    {t('budgets.actions.edit')}
-                  </Button>
-                  <Button
-                    danger
-                    icon={<DeleteOutlined />}
-                    loading={deleteMutation.isPending}
-                    onClick={confirmDelete}
-                  >
-                    {t('budgets.actions.delete')}
-                  </Button>
+                  {canUpdate && (
+                    <Button
+                      type="primary"
+                      icon={<EditOutlined />}
+                      onClick={() => setDraft(draftOf(budget, false))}
+                    >
+                      {t('budgets.actions.edit')}
+                    </Button>
+                  )}
+                  {canDelete && (
+                    <Button
+                      danger
+                      icon={<DeleteOutlined />}
+                      loading={deleteMutation.isPending}
+                      onClick={confirmDelete}
+                    >
+                      {t('budgets.actions.delete')}
+                    </Button>
+                  )}
                 </>
               ) : (
                 <>
@@ -168,18 +183,23 @@ const BudgetOfMonth = ({
       {error && (
         <Alert type="error" showIcon title={getApiErrorMessage(error)} />
       )}
-      {dashboardQuery.data ? (
-        <BudgetCard
-          budget={dashboardQuery.data.budget}
-          guidance={dashboardQuery.data.spendingGuidance}
-        />
+      {canReadDashboard ? (
+        dashboardQuery.data ? (
+          <BudgetCard
+            budget={dashboardQuery.data.budget}
+            guidance={dashboardQuery.data.spendingGuidance}
+          />
+        ) : (
+          !error && <Skeleton active />
+        )
       ) : (
-        !error && <Skeleton active />
+        budget && <BudgetLimitsCard budget={budget} />
       )}
       {draft && (
         <BudgetFormModal
           open
           month={month}
+          creating={draft.creating}
           initialValues={draft.initialValues}
           retained={draft.retained}
           onClose={() => setDraft(undefined)}

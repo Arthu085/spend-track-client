@@ -18,8 +18,11 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { useSession } from '@/modules/auth/infra/auth.queries';
+import { useCan } from '@/modules/authorization/infra/abilities.queries';
+import { creditCardPurchaseFormDependencies } from '@/modules/credit-cards/presentation/components/credit-card-purchase-form.dependencies';
 import { CreditCardPurchaseFormModal } from '@/modules/credit-cards/presentation/components/credit-card-purchase-form.modal';
 import { usePreferences } from '@/modules/preferences/infra/preferences.queries';
+import { transactionFormDependencies } from '@/modules/transactions/presentation/components/transaction-form.dependencies';
 import { TransactionFormModal } from '@/modules/transactions/presentation/components/transaction-form.modal';
 import { useMonthParam } from '@/shared/date/use-month-param';
 import { useDashboard } from '../../infra/dashboard.queries';
@@ -50,6 +53,7 @@ export const DashboardPage = () => {
   const { sm, md } = Grid.useBreakpoint();
   const { token } = theme.useToken();
   const { data: user } = useSession();
+  const can = useCan();
   const [month, changeMonth] = useMonthParam();
   const {
     data: dashboard,
@@ -72,20 +76,20 @@ export const DashboardPage = () => {
     refetch().catch(() => undefined);
   };
 
-  const createItems: MenuProps['items'] = [
-    {
+  const createItems: NonNullable<MenuProps['items']> = [
+    can('CREATE', 'TRANSACTION', transactionFormDependencies) && {
       key: 'transaction',
       icon: <TransactionOutlined />,
       label: t('dashboard.actions.transaction'),
       onClick: () => setCreatingTransaction(true),
     },
-    {
+    can('CREATE', 'CREDIT_CARD', creditCardPurchaseFormDependencies) && {
       key: 'purchase',
       icon: <CreditCardOutlined />,
       label: t('dashboard.actions.purchase'),
       onClick: () => setCreatingPurchase(true),
     },
-  ];
+  ].filter((item) => item !== false);
 
   return (
     <Flex vertical gap="large">
@@ -104,11 +108,13 @@ export const DashboardPage = () => {
               {t('dashboard.description')}
             </Typography.Text>
           </div>
-          <Dropdown menu={{ items: createItems }} trigger={['click']}>
-            <Button type="primary" icon={<PlusOutlined />}>
-              {t('dashboard.actions.create')}
-            </Button>
-          </Dropdown>
+          {createItems.length > 0 && (
+            <Dropdown menu={{ items: createItems }} trigger={['click']}>
+              <Button type="primary" icon={<PlusOutlined />}>
+                {t('dashboard.actions.create')}
+              </Button>
+            </Dropdown>
+          )}
         </Flex>
         {!isPending && (
           <Flex
@@ -165,9 +171,11 @@ export const DashboardPage = () => {
             <BudgetCard
               budget={dashboard.budget}
               extra={
-                <Link to={budgetOfMonth(dashboard.period)}>
-                  {t('dashboard.budget.manage')}
-                </Link>
+                can('READ', 'BUDGET') && (
+                  <Link to={budgetOfMonth(dashboard.period)}>
+                    {t('dashboard.budget.manage')}
+                  </Link>
+                )
               }
             />
             <Row gutter={[16, 16]} align="stretch">

@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { formatInvoiceMonth } from '@/modules/credit-cards/presentation/components/invoice-month';
 import { isOverdue } from '@/modules/transactions/domain/transaction.schema';
 import { TransactionStateTag } from '@/modules/transactions/presentation/components/transaction-state-tag';
+import { useCan } from '@/modules/authorization/infra/abilities.queries';
 import { IconActionButton } from '@/shared/components/icon-action-button';
 import { formatDateOnly, todayDateOnly } from '@/shared/date/date-only';
 import { useFeedbackModal } from '@/shared/feedback/use-feedback-modal';
@@ -76,6 +77,7 @@ const useLocalListParams = (): ListParams<typeof noFilters> => {
 const OccurrencesTable = ({ recurrence }: { recurrence: Recurrence }) => {
   const { t, i18n } = useTranslation();
   const { showError, confirmWarning } = useFeedbackModal();
+  const can = useCan();
   const listParams = useLocalListParams();
   const { page, limit } = listParams;
   const query = useRecurrenceOccurrences(recurrence.uuid, { page, limit });
@@ -159,7 +161,7 @@ const OccurrencesTable = ({ recurrence }: { recurrence: Recurrence }) => {
       title: t('recurrences.fields.actions'),
       key: 'actions',
       render: (_, occurrence) => {
-        if (occurrence.state !== 'PLANNED') {
+        if (!can('UPDATE', 'RECURRENCE') || occurrence.state !== 'PLANNED') {
           return null;
         }
 

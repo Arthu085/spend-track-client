@@ -29,6 +29,14 @@ export const hasAbility = (
       action === required.action && subject === required.subject,
   );
 
+export const canPerform = (
+  abilities: readonly Ability[],
+  action: Action,
+  subject: Subject,
+): boolean =>
+  hasAbility(abilities, { action, subject }) &&
+  hasAbility(abilities, { action: 'READ', subject });
+
 export const isSameAbilitySet = (
   left: readonly Ability[],
   right: readonly Ability[],

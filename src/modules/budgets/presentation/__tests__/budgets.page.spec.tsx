@@ -15,6 +15,7 @@ import type { Dashboard } from '@/modules/dashboard/domain/dashboard.schema';
 import { formatMonthLabel } from '@/shared/date/month-ref';
 import { formatMoney } from '@/shared/money/money';
 import { buildDashboard } from '@/test/dashboard-fixture';
+import { financialAbilitiesWithout } from '@/test/financial-abilities';
 import { findDialog } from '@/test/find-dialog';
 import { requestBody } from '@/test/http-stub';
 import type { Budget } from '../../domain/budget.schema';
@@ -136,9 +137,52 @@ describe('BudgetsPage', () => {
     expect(sent('GET /dashboard')[0].params).toEqual(october);
   });
 
+  it('lists the limits without the dashboard figures when the user cannot read the dashboard', async () => {
+    const { sent } = renderBudgets({
+      'GET /users/me/abilities': envelope(
+        financialAbilitiesWithout('DASHBOARD'),
+      ),
+      'GET /budgets/2026/10': envelope(savedBudget),
+    });
+
+    expect(
+      await screen.findByText(i18n.t('dashboard.budget.limitsTitle')),
+    ).toBeInTheDocument();
+    expect(screen.getByText(groceries.name)).toBeInTheDocument();
+    expect(screen.getByText(money('800.00'))).toBeInTheDocument();
+    expect(screen.getByText(money('3000.00'))).toBeInTheDocument();
+    expect(
+      screen.queryByText(i18n.t('dashboard.budget.guidance.BALANCE')),
+    ).not.toBeInTheDocument();
+    expect(sent('GET /dashboard')).toHaveLength(0);
+  });
+
+  it('hides the budget form without READ on categories', async () => {
+    const { sent } = renderBudgets({
+      'GET /users/me/abilities': envelope(
+        financialAbilitiesWithout('TRANSACTION_CATEGORY'),
+      ),
+    });
+
+    expect(
+      await screen.findByText(i18n.t('dashboard.budget.empty')),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', {
+        name: new RegExp(i18n.t('budgets.actions.create')),
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', {
+        name: new RegExp(i18n.t('budgets.actions.copyPrevious')),
+      }),
+    ).not.toBeInTheDocument();
+    expect(sent('GET /transaction-categories')).toHaveLength(0);
+  });
+
   it('creates a budget with an overall and a category limit', async () => {
     const { sent } = renderBudgets({
-      'PUT /budgets/2026/10': envelope(savedBudget, 'Orçamento salvo'),
+      'POST /budgets/2026/10': envelope(savedBudget, 'Orçamento salvo'),
     });
 
     await clickButton(i18n.t('budgets.actions.create'));
@@ -160,9 +204,10 @@ describe('BudgetsPage', () => {
     save(dialog);
 
     await waitFor(() => {
-      expect(sent('PUT /budgets/2026/10')).toHaveLength(1);
+      expect(sent('POST /budgets/2026/10')).toHaveLength(1);
     });
-    expect(requestBody(sent('PUT /budgets/2026/10')[0])).toEqual({
+    expect(sent('PUT /budgets/2026/10')).toHaveLength(0);
+    expect(requestBody(sent('POST /budgets/2026/10')[0])).toEqual({
       totalLimit: '3000.5',
       categoryLimits: [{ categoryUuid: groceries.uuid, limit: '800' }],
     });
@@ -178,13 +223,13 @@ describe('BudgetsPage', () => {
     expect(
       await within(dialog).findByText(i18n.t('budgets.validation.empty')),
     ).toBeInTheDocument();
-    expect(sent('PUT /budgets/2026/10')).toHaveLength(0);
+    expect(sent('POST /budgets/2026/10')).toHaveLength(0);
   });
 
   it('copies the previous month into a new budget', async () => {
     const { sent } = renderBudgets({
       'GET /budgets/2026/9': envelope({ ...savedBudget, month: 9 }),
-      'PUT /budgets/2026/10': envelope(savedBudget, 'Orçamento salvo'),
+      'POST /budgets/2026/10': envelope(savedBudget, 'Orçamento salvo'),
     });
 
     await clickButton(i18n.t('budgets.actions.copyPrevious'));
@@ -195,12 +240,144 @@ describe('BudgetsPage', () => {
     save(dialog);
 
     await waitFor(() => {
-      expect(sent('PUT /budgets/2026/10')).toHaveLength(1);
+      expect(sent('POST /budgets/2026/10')).toHaveLength(1);
     });
-    expect(requestBody(sent('PUT /budgets/2026/10')[0])).toEqual({
+    expect(requestBody(sent('POST /budgets/2026/10')[0])).toEqual({
       totalLimit: '3000.00',
       categoryLimits: [{ categoryUuid: groceries.uuid, limit: '800.00' }],
     });
+  });
+
+  it('replaces an existing budget with PUT', async () => {
+    const { sent } = renderBudgets({
+      'GET /budgets/2026/10': envelope(savedBudget),
+      'PUT /budgets/2026/10': envelope(savedBudget, 'Orçamento salvo'),
+    });
+
+    await clickButton(i18n.t('budgets.actions.edit'));
+    const dialog = await budgetDialog();
+    fireEvent.change(
+      within(dialog).getByLabelText(i18n.t('budgets.fields.totalLimit')),
+      { target: { value: '3500' } },
+    );
+    save(dialog);
+
+    await waitFor(() => {
+      expect(sent('PUT /budgets/2026/10')).toHaveLength(1);
+    });
+    expect(sent('POST /budgets/2026/10')).toHaveLength(0);
+    expect(requestBody(sent('PUT /budgets/2026/10')[0])).toEqual({
+      totalLimit: '3500',
+      categoryLimits: [{ categoryUuid: groceries.uuid, limit: '800.00' }],
+    });
+  });
+
+  it('shows the conflict and reloads the month when another session created its budget first', async () => {
+    let created = false;
+    const { sent } = renderBudgets({
+      'GET /budgets/2026/10': () =>
+        envelope(created ? savedBudget : noBudget(2026, 10)),
+      'POST /budgets/2026/10': () => {
+        created = true;
+
+        return {
+          status: 409,
+          data: { message: 'O orçamento do mês já existe' },
+        };
+      },
+    });
+
+    await clickButton(i18n.t('budgets.actions.create'));
+    const dialog = await budgetDialog();
+    fireEvent.change(
+      within(dialog).getByLabelText(i18n.t('budgets.fields.totalLimit')),
+      { target: { value: '3000' } },
+    );
+    save(dialog);
+
+    expect(
+      await screen.findByText('O orçamento do mês já existe'),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', {
+        name: new RegExp(i18n.t('budgets.actions.edit')),
+      }),
+    ).toBeInTheDocument();
+    expect(sent('GET /budgets/2026/10').length).toBeGreaterThan(1);
+    expect(sent('PUT /budgets/2026/10')).toHaveLength(0);
+  });
+
+  it('keeps editing but hides create and copy without CREATE on budgets', async () => {
+    renderBudgets({
+      'GET /users/me/abilities': envelope(
+        financialAbilitiesWithout({ action: 'CREATE', subject: 'BUDGET' }),
+      ),
+      'GET /budgets/2026/10': envelope(savedBudget),
+      'GET /budgets/2026/9': envelope(noBudget(2026, 9)),
+    });
+
+    expect(
+      await screen.findByRole('button', {
+        name: new RegExp(i18n.t('budgets.actions.edit')),
+      }),
+    ).toBeInTheDocument();
+
+    await clickButton(i18n.t('month.previous'));
+
+    expect(
+      await screen.findByRole('heading', { name: septemberLabel() }),
+    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('button', {
+          name: new RegExp(i18n.t('budgets.actions.edit')),
+        }),
+      ).not.toBeInTheDocument();
+    });
+    expect(
+      screen.queryByRole('button', {
+        name: new RegExp(i18n.t('budgets.actions.create')),
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', {
+        name: new RegExp(i18n.t('budgets.actions.copyPrevious')),
+      }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('keeps creating but hides editing without UPDATE on budgets', async () => {
+    renderBudgets({
+      'GET /users/me/abilities': envelope(
+        financialAbilitiesWithout({ action: 'UPDATE', subject: 'BUDGET' }),
+      ),
+      'GET /budgets/2026/10': envelope(savedBudget),
+      'GET /budgets/2026/9': envelope(noBudget(2026, 9)),
+    });
+
+    expect(
+      await screen.findByRole('button', {
+        name: new RegExp(i18n.t('budgets.actions.delete')),
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', {
+        name: new RegExp(i18n.t('budgets.actions.edit')),
+      }),
+    ).not.toBeInTheDocument();
+
+    await clickButton(i18n.t('month.previous'));
+
+    expect(
+      await screen.findByRole('button', {
+        name: new RegExp(i18n.t('budgets.actions.create')),
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', {
+        name: new RegExp(i18n.t('budgets.actions.copyPrevious')),
+      }),
+    ).toBeInTheDocument();
   });
 
   it('tells when the previous month has nothing to copy', async () => {
