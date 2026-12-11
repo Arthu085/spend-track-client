@@ -34,6 +34,7 @@ import {
   useUpdateInvestmentStatus,
 } from '../../infra/investments.queries';
 import { InvestmentProgress } from './investment-progress';
+import { investmentMovementDependencies } from './investment-movement.dependencies';
 
 interface InvestmentsTableProps {
   query: UseQueryResult<PaginatedResponse<Investment>>;
@@ -56,6 +57,7 @@ export const InvestmentsTable = ({
   const { showError } = useFeedbackModal();
   const can = useCan();
   const canCreate = can('CREATE', 'INVESTMENT');
+  const canMove = can('CREATE', 'INVESTMENT', investmentMovementDependencies);
   const canUpdate = can('UPDATE', 'INVESTMENT');
   const { page, limit, setPagination } = listParams;
   const statusMutation = useUpdateInvestmentStatus();
@@ -166,14 +168,14 @@ export const InvestmentsTable = ({
 
         return (
           <Space wrap>
-            {canCreate &&
+            {canMove &&
               actionButton(
                 t('investments.actions.contribute', { name }),
                 <PlusCircleOutlined />,
                 () => onMove(investment, 'CONTRIBUTION'),
                 archived,
               )}
-            {canCreate &&
+            {canMove &&
               actionButton(
                 t('investments.actions.withdraw', { name }),
                 <MinusCircleOutlined />,

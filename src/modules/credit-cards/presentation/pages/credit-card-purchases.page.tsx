@@ -28,6 +28,7 @@ import {
   creditCardPurchaseSortBySchema,
 } from '../../domain/credit-card.schema';
 import { useCreditCardPurchases } from '../../infra/credit-cards.queries';
+import { creditCardPurchaseFormDependencies } from '../components/credit-card-purchase-form.dependencies';
 import { CreditCardPurchaseFormModal } from '../components/credit-card-purchase-form.modal';
 import { CreditCardPurchasesFilters } from '../components/credit-card-purchases-filters';
 import { CreditCardPurchasesReportModal } from '../components/credit-card-purchases-report.modal';
@@ -66,7 +67,7 @@ const PurchasesOfMonth = ({
       <ListPageHeader
         title={t('creditCards.purchases.title')}
         primaryAction={
-          can('CREATE', 'CREDIT_CARD') && (
+          can('CREATE', 'CREDIT_CARD', creditCardPurchaseFormDependencies) && (
             <Button
               type="primary"
               icon={<PlusOutlined />}

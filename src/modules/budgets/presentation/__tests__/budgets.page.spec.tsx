@@ -15,6 +15,7 @@ import type { Dashboard } from '@/modules/dashboard/domain/dashboard.schema';
 import { formatMonthLabel } from '@/shared/date/month-ref';
 import { formatMoney } from '@/shared/money/money';
 import { buildDashboard } from '@/test/dashboard-fixture';
+import { financialAbilitiesWithout } from '@/test/financial-abilities';
 import { findDialog } from '@/test/find-dialog';
 import { requestBody } from '@/test/http-stub';
 import type { Budget } from '../../domain/budget.schema';
@@ -134,6 +135,49 @@ describe('BudgetsPage', () => {
       screen.getByText(i18n.t('dashboard.budget.guidance.BALANCE')),
     ).toBeInTheDocument();
     expect(sent('GET /dashboard')[0].params).toEqual(october);
+  });
+
+  it('lists the limits without the dashboard figures when the user cannot read the dashboard', async () => {
+    const { sent } = renderBudgets({
+      'GET /users/me/abilities': envelope(
+        financialAbilitiesWithout('DASHBOARD'),
+      ),
+      'GET /budgets/2026/10': envelope(savedBudget),
+    });
+
+    expect(
+      await screen.findByText(i18n.t('dashboard.budget.limitsTitle')),
+    ).toBeInTheDocument();
+    expect(screen.getByText(groceries.name)).toBeInTheDocument();
+    expect(screen.getByText(money('800.00'))).toBeInTheDocument();
+    expect(screen.getByText(money('3000.00'))).toBeInTheDocument();
+    expect(
+      screen.queryByText(i18n.t('dashboard.budget.guidance.BALANCE')),
+    ).not.toBeInTheDocument();
+    expect(sent('GET /dashboard')).toHaveLength(0);
+  });
+
+  it('hides the budget form without READ on categories', async () => {
+    const { sent } = renderBudgets({
+      'GET /users/me/abilities': envelope(
+        financialAbilitiesWithout('TRANSACTION_CATEGORY'),
+      ),
+    });
+
+    expect(
+      await screen.findByText(i18n.t('dashboard.budget.empty')),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', {
+        name: new RegExp(i18n.t('budgets.actions.create')),
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', {
+        name: new RegExp(i18n.t('budgets.actions.copyPrevious')),
+      }),
+    ).not.toBeInTheDocument();
+    expect(sent('GET /transaction-categories')).toHaveLength(0);
   });
 
   it('creates a budget with an overall and a category limit', async () => {

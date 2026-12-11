@@ -38,6 +38,7 @@ import {
 } from '../../infra/transactions.queries';
 import { TransactionAmount } from './transaction-amount';
 import { TransactionStateTag } from './transaction-state-tag';
+import { transactionFormDependencies } from './transaction-form.dependencies';
 
 interface TransactionsTableProps {
   query: UseQueryResult<PaginatedResponse<Transaction>>;
@@ -58,6 +59,8 @@ export const TransactionsTable = ({
   const { showError, confirmWarning } = useFeedbackModal();
   const can = useCan();
   const canUpdate = can('UPDATE', 'TRANSACTION');
+  const canEdit = can('UPDATE', 'TRANSACTION', transactionFormDependencies);
+  const canView = can('READ', 'TRANSACTION', transactionFormDependencies);
   const { page, limit, setPagination } = listParams;
   const stateMutation = useUpdateTransactionState();
   const deleteMutation = useDeleteTransaction();
@@ -196,7 +199,7 @@ export const TransactionsTable = ({
 
         return (
           <Space>
-            {(isCanceled || canUpdate) && (
+            {(isCanceled ? canView : canEdit) && (
               <IconActionButton
                 size="small"
                 icon={isCanceled ? <EyeOutlined /> : <EditOutlined />}

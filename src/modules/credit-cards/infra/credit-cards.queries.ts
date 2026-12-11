@@ -61,8 +61,10 @@ export const creditCardReferencesQuery = ({
     select: ({ data }) => data,
   });
 
-export const useCreditCards = (params: CreditCardListParams = {}) =>
-  useQuery(creditCardsQuery(params));
+export const useCreditCards = (
+  params: CreditCardListParams = {},
+  { enabled = true }: { enabled?: boolean } = {},
+) => useQuery({ ...creditCardsQuery(params), enabled });
 
 export const useCreditCardInvoices = (
   cardUuid: string,

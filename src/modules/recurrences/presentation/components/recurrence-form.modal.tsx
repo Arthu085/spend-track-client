@@ -2,6 +2,7 @@ import { Alert, Col, DatePicker, Form, Input, Radio, Row, Select } from 'antd';
 import dayjs from 'dayjs';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useCan } from '@/modules/authorization/infra/abilities.queries';
 import {
   accountQuery,
   accountReferencesQuery,
@@ -105,14 +106,16 @@ const RecurrenceFields = () => {
   const type = Form.useWatch<RecurrenceType | undefined>('type') ?? 'EXPENSE';
   const target =
     Form.useWatch<RecurrenceTarget | undefined>('target') ?? 'ACCOUNT';
+  const can = useCan();
+  const canChargeCards = can('READ', 'CREDIT_CARD');
   const { data: accounts } = useAccounts({
     status: 'ACTIVE',
     limit: MAX_PAGE_SIZE,
   });
-  const { data: cards } = useCreditCards({
-    status: 'ACTIVE',
-    limit: MAX_PAGE_SIZE,
-  });
+  const { data: cards } = useCreditCards(
+    { status: 'ACTIVE', limit: MAX_PAGE_SIZE },
+    { enabled: canChargeCards },
+  );
   const frequency = Form.useWatch<RecurrenceFrequency | undefined>('frequency');
   const { shape } = recurrenceFormSchema;
   const dateFormat = dateInputFormat(i18n.language);
@@ -147,10 +150,16 @@ const RecurrenceFields = () => {
           optionType="button"
           buttonStyle="solid"
           onChange={changeType}
-          options={recurrenceTypeSchema.options.map((option) => ({
-            value: option,
-            label: t(`recurrences.types.${option}`),
-          }))}
+          options={recurrenceTypeSchema.options
+            .filter(
+              (option) =>
+                option !== 'INVESTMENT_CONTRIBUTION' ||
+                can('READ', 'INVESTMENT'),
+            )
+            .map((option) => ({
+              value: option,
+              label: t(`recurrences.types.${option}`),
+            }))}
         />
       </Form.Item>
       <Form.Item
@@ -158,16 +167,20 @@ const RecurrenceFields = () => {
         label={t('recurrences.fields.target')}
         hidden={contributes}
         extra={
-          type === 'INCOME' ? t('recurrences.hints.cardOnlyExpense') : null
+          type === 'INCOME' && canChargeCards
+            ? t('recurrences.hints.cardOnlyExpense')
+            : null
         }
         rules={[zodRule(shape.target)]}
       >
         <Radio.Group
-          options={recurrenceTargetSchema.options.map((option) => ({
-            value: option,
-            label: t(`recurrences.targets.${option}`),
-            disabled: option === 'CREDIT_CARD' && type === 'INCOME',
-          }))}
+          options={recurrenceTargetSchema.options
+            .filter((option) => option !== 'CREDIT_CARD' || canChargeCards)
+            .map((option) => ({
+              value: option,
+              label: t(`recurrences.targets.${option}`),
+              disabled: option === 'CREDIT_CARD' && type === 'INCOME',
+            }))}
         />
       </Form.Item>
       <Form.Item

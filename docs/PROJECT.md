@@ -388,6 +388,28 @@ buttons, status switches, and state changes (complete, cancel, pause, end, confi
 occurrence, cancel a payment, save a budget) need `UPDATE`; delete buttons need `DELETE`. Actions the
 user cannot perform are hidden, and print buttons stay on every page the user can read.
 
+Some screens also read other modules. `can(action, subject, dependencies)` additionally requires
+`READ` on each dependency, so a form whose selects list another module is hidden instead of opening
+onto a `403`. The dependency lists live next to their forms (`*.dependencies.ts`). Display-only uses
+degrade: a filter select is dropped, a link to a page the user cannot open is hidden, and a query to
+a module the user cannot read is not sent.
+
+| Screen or action                                                                 | Depends on                        | Without the dependency                                                                           |
+| -------------------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Transaction form (create, edit, view a canceled one; also from the dashboard)    | `ACCOUNT`, `TRANSACTION_CATEGORY` | Hidden; complete, cancel, and delete stay                                                        |
+| Transactions filters and report                                                  | `ACCOUNT`, `TRANSACTION_CATEGORY` | The account or category select is dropped                                                        |
+| Card purchase form (create, edit; also from the dashboard)                       | `TRANSACTION_CATEGORY`            | Hidden; refunds and deletion stay                                                                |
+| Card purchases filters and report                                                | `TRANSACTION_CATEGORY`            | The category select is dropped                                                                   |
+| Invoice payment and historical payment                                           | `ACCOUNT`                         | Hidden; canceling a payment stays                                                                |
+| Recurrence form (create, edit)                                                   | `ACCOUNT`, `TRANSACTION_CATEGORY` | Hidden; pause, resume, end, and occurrence actions stay                                          |
+| Recurrence form card charges and investment contributions                        | `CREDIT_CARD`, `INVESTMENT`       | The card target or the contribution type is not offered, and `GET /credit-cards` is not sent     |
+| Investment contribution and withdrawal (also from the dashboard)                 | `ACCOUNT`                         | Hidden; valuation stays                                                                          |
+| Investments "Recurring contributions" link                                       | `RECURRENCE`                      | Hidden                                                                                           |
+| Budget form (create, edit, copy)                                                 | `TRANSACTION_CATEGORY`            | Hidden; deletion stays                                                                           |
+| Budgets page figures                                                             | `DASHBOARD`                       | `GET /dashboard` is not sent; a card lists the overall and category limits without spent amounts |
+| Dashboard links (attention strip, card footers, view all, manage, add account)   | The linked page's subject         | The link is hidden; the attention message stays                                                  |
+| Dashboard actions (complete, confirm pending, view invoice, saving plan actions) | Their own subject and action      | Hidden                                                                                           |
+
 ### Home
 
 `/home` greets the user by name and shows a card linking to each page they can reach, declared in
@@ -708,7 +730,8 @@ are guidance only; the API never blocks a transaction above a limit.
   so its figures always match the dashboard: spending against each limit follows the spending
   perspective and counts planned expenses once. `spendingGuidance.remaining` is the overall limit
   minus the month's expenses (or the available balance when there is no overall limit), and the daily
-  allowance divides it by the remaining days; a past month shows none.
+  allowance divides it by the remaining days; a past month shows none. A user without `READ` on
+  `DASHBOARD` sees only the month's limits instead (see [Financial abilities](#financial-abilities)).
 - **Edit:** a form modal sets the overall limit (optional when category limits exist) and a list of
   category limits, each category at most once. Only active expense categories can be added; a
   category already in the month's budget stays selectable after being archived. Saving replaces

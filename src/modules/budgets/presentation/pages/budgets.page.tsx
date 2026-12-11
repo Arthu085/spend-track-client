@@ -33,7 +33,9 @@ import {
   useBudget,
   useDeleteBudget,
 } from '../../infra/budgets.queries';
+import { budgetFormDependencies } from '../components/budget-form.dependencies';
 import { BudgetFormModal } from '../components/budget-form.modal';
+import { BudgetLimitsCard } from '../components/budget-limits.card';
 
 interface BudgetDraft {
   initialValues: BudgetForm;
@@ -66,10 +68,11 @@ const BudgetOfMonth = ({
   const queryClient = useQueryClient();
   const { showError, confirmWarning } = useFeedbackModal();
   const can = useCan();
-  const canSave = can('UPDATE', 'BUDGET');
+  const canSave = can('UPDATE', 'BUDGET', budgetFormDependencies);
+  const canReadDashboard = can('READ', 'DASHBOARD');
   const canDelete = can('DELETE', 'BUDGET');
   const budgetQuery = useBudget(month);
-  const dashboardQuery = useDashboard(month);
+  const dashboardQuery = useDashboard(month, { enabled: canReadDashboard });
   const deleteMutation = useDeleteBudget();
   const [draft, setDraft] = useState<BudgetDraft>();
   const [copying, setCopying] = useState(false);
@@ -178,13 +181,17 @@ const BudgetOfMonth = ({
       {error && (
         <Alert type="error" showIcon title={getApiErrorMessage(error)} />
       )}
-      {dashboardQuery.data ? (
-        <BudgetCard
-          budget={dashboardQuery.data.budget}
-          guidance={dashboardQuery.data.spendingGuidance}
-        />
+      {canReadDashboard ? (
+        dashboardQuery.data ? (
+          <BudgetCard
+            budget={dashboardQuery.data.budget}
+            guidance={dashboardQuery.data.spendingGuidance}
+          />
+        ) : (
+          !error && <Skeleton active />
+        )
       ) : (
-        !error && <Skeleton active />
+        budget && <BudgetLimitsCard budget={budget} />
       )}
       {draft && (
         <BudgetFormModal

@@ -56,7 +56,7 @@ export const CreditCardInvoiceModal = ({
   const { t, i18n } = useTranslation();
   const { showError, confirmWarning } = useFeedbackModal();
   const can = useCan();
-  const canPay = can('CREATE', 'CREDIT_CARD');
+  const canPay = can('CREATE', 'CREDIT_CARD', ['ACCOUNT']);
   const {
     data: invoice,
     error,
@@ -353,16 +353,20 @@ export const CreditCardInvoiceModal = ({
           />
         </Flex>
       )}
-      <PayInvoiceModal
-        open={paying.open}
-        invoice={paying.target}
-        onClose={paying.close}
-      />
-      <RecordHistoricalPaymentModal
-        open={settling.open}
-        invoice={settling.target}
-        onClose={settling.close}
-      />
+      {canPay && (
+        <>
+          <PayInvoiceModal
+            open={paying.open}
+            invoice={paying.target}
+            onClose={paying.close}
+          />
+          <RecordHistoricalPaymentModal
+            open={settling.open}
+            invoice={settling.target}
+            onClose={settling.close}
+          />
+        </>
+      )}
     </Modal>
   );
 };

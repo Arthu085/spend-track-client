@@ -10,6 +10,7 @@ import {
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { useCan } from '@/modules/authorization/infra/abilities.queries';
 import {
   type CompletableTransaction,
   CompleteTransactionModal,
@@ -40,6 +41,8 @@ export const UpcomingTransactionsCard = ({
   upcomingCount,
 }: UpcomingTransactionsCardProps) => {
   const { t } = useTranslation();
+  const can = useCan();
+  const canComplete = can('UPDATE', 'TRANSACTION');
   const completing = useModalTarget<CompletableTransaction>();
   const [confirmingPending, setConfirmingPending] = useState(false);
 
@@ -95,11 +98,16 @@ export const UpcomingTransactionsCard = ({
         <TransactionAmount transaction={transaction} />
       ),
     },
-    {
-      title: t('transactions.fields.actions'),
-      key: 'actions',
-      render: (_, transaction) => completeAction(transaction),
-    },
+    ...(canComplete
+      ? [
+          {
+            title: t('transactions.fields.actions'),
+            key: 'actions',
+            render: (_: unknown, transaction: DashboardUpcoming) =>
+              completeAction(transaction),
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -108,9 +116,11 @@ export const UpcomingTransactionsCard = ({
       title={t('dashboard.upcoming.title')}
       component={EqualHeightCard}
       extra={
-        <Link to={transactionsOfMonth(period)}>
-          {t('dashboard.upcoming.viewAll')}
-        </Link>
+        can('READ', 'TRANSACTION') && (
+          <Link to={transactionsOfMonth(period)}>
+            {t('dashboard.upcoming.viewAll')}
+          </Link>
+        )
       }
     >
       {upcoming.length === 0 ? (
@@ -124,14 +134,16 @@ export const UpcomingTransactionsCard = ({
             <Typography.Text type="secondary">
               {t('dashboard.upcoming.hint')}
             </Typography.Text>
-            <Button
-              icon={<CheckOutlined />}
-              onClick={() => {
-                setConfirmingPending(true);
-              }}
-            >
-              {t('transactions.confirmPending.open')}
-            </Button>
+            {can('CREATE', 'TRANSACTION') && (
+              <Button
+                icon={<CheckOutlined />}
+                onClick={() => {
+                  setConfirmingPending(true);
+                }}
+              >
+                {t('transactions.confirmPending.open')}
+              </Button>
+            )}
           </Flex>
           <ResponsiveTable
             columns={columns}
@@ -140,7 +152,7 @@ export const UpcomingTransactionsCard = ({
               title: transaction.description,
               description: route(transaction),
               amount: <TransactionAmount transaction={transaction} />,
-              action: completeAction(transaction),
+              action: canComplete && completeAction(transaction),
               extra: (
                 <PlannedDate
                   date={transaction.date}

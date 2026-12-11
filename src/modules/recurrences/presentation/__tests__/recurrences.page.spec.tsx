@@ -17,6 +17,7 @@ import { formatDateOnly } from '@/shared/date/date-only';
 import { formatMonthLabel } from '@/shared/date/month-ref';
 import { formatMoney } from '@/shared/money/money';
 import { buildCreditCard } from '@/test/credit-card-fixture';
+import { financialAbilitiesWithout } from '@/test/financial-abilities';
 import { findDialog } from '@/test/find-dialog';
 import { requestBody } from '@/test/http-stub';
 import {
@@ -530,6 +531,68 @@ describe('RecurrencesPage', () => {
         await within(dialog).findByText(money('700.00')),
       ).toBeInTheDocument();
     });
+  });
+
+  it('offers neither card charges nor contributions without READ on cards and investments', async () => {
+    const { sent } = renderRecurrences({
+      'GET /users/me/abilities': envelope(
+        financialAbilitiesWithout('CREDIT_CARD', 'INVESTMENT'),
+      ),
+    });
+
+    await findRow(netflix.uuid);
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: new RegExp(i18n.t('recurrences.create.title')),
+      }),
+    );
+    const dialog = await findDialog(i18n.t('recurrences.hints.planned'));
+
+    expect(
+      within(dialog).getByRole('radio', {
+        name: i18n.t('recurrences.targets.ACCOUNT'),
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).queryByRole('radio', {
+        name: i18n.t('recurrences.targets.CREDIT_CARD'),
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(dialog).queryByRole('radio', {
+        name: i18n.t('recurrences.types.INVESTMENT_CONTRIBUTION'),
+      }),
+    ).not.toBeInTheDocument();
+    expect(sent('GET /credit-cards')).toHaveLength(0);
+    expect(sent('GET /investments')).toHaveLength(0);
+  });
+
+  it('hides the recurrence forms without READ on accounts', async () => {
+    const { sent } = renderRecurrences({
+      'GET /users/me/abilities': envelope(financialAbilitiesWithout('ACCOUNT')),
+    });
+
+    const row = await findRow(netflix.uuid);
+    expect(
+      screen.queryByRole('button', {
+        name: new RegExp(i18n.t('recurrences.create.title')),
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(row).queryByRole('button', {
+        name: i18n.t('recurrences.actions.edit', {
+          description: netflix.description,
+        }),
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(row).getByRole('button', {
+        name: i18n.t('recurrences.actions.end', {
+          description: netflix.description,
+        }),
+      }),
+    ).toBeInTheDocument();
+    expect(sent('GET /accounts')).toHaveLength(0);
   });
 
   it('offers only accounts for income', async () => {

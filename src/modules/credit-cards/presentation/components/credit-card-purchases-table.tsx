@@ -34,6 +34,7 @@ import {
   useDeleteCreditCardPurchase,
   useDeleteCreditCardRefund,
 } from '../../infra/credit-cards.queries';
+import { creditCardPurchaseFormDependencies } from './credit-card-purchase-form.dependencies';
 import { formatInvoiceMonth } from './invoice-month';
 
 type Installment = CreditCardPurchase['installments'][number];
@@ -230,7 +231,11 @@ export const CreditCardPurchasesTable = ({
 
         return (
           <Space>
-            {can('UPDATE', 'CREDIT_CARD') && (
+            {can(
+              'UPDATE',
+              'CREDIT_CARD',
+              creditCardPurchaseFormDependencies,
+            ) && (
               <IconActionButton
                 size="small"
                 icon={<EditOutlined />}

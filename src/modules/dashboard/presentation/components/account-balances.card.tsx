@@ -3,6 +3,7 @@ import { Empty, Flex, type TableColumnsType, Tag, Typography } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { AppRoutes } from '@/core/router/app-routes';
+import { useCan } from '@/modules/authorization/infra/abilities.queries';
 import { MoneyText } from '@/shared/money/money-text';
 import type { DashboardAccount } from '../../domain/dashboard.schema';
 import { CollapsibleCard } from './collapsible-card';
@@ -26,6 +27,7 @@ const BalanceLine = ({ label, amount }: BalanceLineProps) => (
 
 export const AccountBalancesCard = ({ accounts }: AccountBalancesCardProps) => {
   const { t } = useTranslation();
+  const can = useCan();
 
   const accountName = ({ name, isDefault }: DashboardAccount) => (
     <>
@@ -61,9 +63,11 @@ export const AccountBalancesCard = ({ accounts }: AccountBalancesCardProps) => {
     >
       {accounts.length === 0 ? (
         <Empty description={t('dashboard.accounts.empty')}>
-          <Link to={AppRoutes.ACCOUNTS}>
-            <PlusOutlined /> {t('dashboard.accounts.add')}
-          </Link>
+          {can('CREATE', 'ACCOUNT') && (
+            <Link to={AppRoutes.ACCOUNTS}>
+              <PlusOutlined /> {t('dashboard.accounts.add')}
+            </Link>
+          )}
         </Empty>
       ) : (
         <ResponsiveTable

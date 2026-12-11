@@ -27,6 +27,7 @@ import {
 import { transactionsReportFormOf } from '../../domain/transactions-report';
 import { useTransactions } from '../../infra/transactions.queries';
 import { CompleteTransactionModal } from '../components/complete-transaction.modal';
+import { transactionFormDependencies } from '../components/transaction-form.dependencies';
 import { TransactionFormModal } from '../components/transaction-form.modal';
 import { TransactionsFilters } from '../components/transactions-filters';
 import { TransactionsReportModal } from '../components/transactions-report.modal';
@@ -64,7 +65,7 @@ const TransactionsOfMonth = ({
       <ListPageHeader
         title={t('transactions.title')}
         primaryAction={
-          can('CREATE', 'TRANSACTION') && (
+          can('CREATE', 'TRANSACTION', transactionFormDependencies) && (
             <Button
               type="primary"
               icon={<PlusOutlined />}

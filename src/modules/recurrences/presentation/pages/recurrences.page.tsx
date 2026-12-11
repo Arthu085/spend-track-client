@@ -20,6 +20,7 @@ import { recurrencesReportFormOf } from '../../domain/recurrences-report';
 import { useRecurrences } from '../../infra/recurrences.queries';
 import { EditRecurrenceModal } from '../components/edit-recurrence.modal';
 import { EndRecurrenceModal } from '../components/end-recurrence.modal';
+import { recurrenceFormDependencies } from '../components/recurrence-form.dependencies';
 import { RecurrenceFormModal } from '../components/recurrence-form.modal';
 import { RecurrenceOccurrencesModal } from '../components/recurrence-occurrences.modal';
 import { RecurrencesFilters } from '../components/recurrences-filters';
@@ -52,7 +53,7 @@ export const RecurrencesPage = () => {
       <ListPageHeader
         title={t('recurrences.title')}
         primaryAction={
-          can('CREATE', 'RECURRENCE') && (
+          can('CREATE', 'RECURRENCE', recurrenceFormDependencies) && (
             <Button
               type="primary"
               icon={<PlusOutlined />}

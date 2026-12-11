@@ -39,7 +39,10 @@ import type {
 } from '../../domain/dashboard.schema';
 import { dashboardCardTitles } from '../components/dashboard-card-titles';
 import { formatMonthLabel } from '@/shared/date/month-ref';
-import { financialAbilities } from '@/test/financial-abilities';
+import {
+  financialAbilities,
+  financialAbilitiesWithout,
+} from '@/test/financial-abilities';
 
 const sessionUser: UserDetail = {
   uuid: '6f1c2a54-2d0e-4a4b-9a43-2f1f1d7c9b10',
@@ -908,6 +911,35 @@ describe('DashboardPage', () => {
       }
     });
 
+    it('keeps the messages but drops the links to pages the user cannot open', async () => {
+      renderDashboard(AppRoutes.DASHBOARD, {
+        'GET /users/me/abilities': envelope(
+          financialAbilitiesWithout(
+            'ACCOUNT',
+            'CREDIT_CARD',
+            'RECURRENCE',
+            'BUDGET',
+          ),
+        ),
+        'GET /dashboard': envelope(needingAttention),
+      });
+
+      const strip = await within(await main()).findByRole('alert');
+
+      expect(within(strip).getAllByRole('listitem')).toHaveLength(7);
+      expect(
+        within(strip).getByText(
+          i18n.t('dashboard.balances.shortfall', { amount: money('250.50') }),
+        ),
+      ).toBeInTheDocument();
+      expect(within(strip).getAllByRole('link')).toHaveLength(1);
+      expect(
+        within(strip).getByRole('link', {
+          name: i18n.t('dashboard.attention.actions.transactions'),
+        }),
+      ).toHaveAttribute('href', `${AppRoutes.TRANSACTIONS}?year=2026&month=10`);
+    });
+
     it('stays hidden when nothing needs attention', async () => {
       renderDashboard(AppRoutes.DASHBOARD, {
         'GET /dashboard': envelope(
@@ -1669,6 +1701,46 @@ describe('DashboardPage', () => {
       expect(
         await findDialog(i18n.t('transactions.create.title')),
       ).toBeInTheDocument();
+    });
+
+    it('offers only the forms whose abilities the user has', async () => {
+      renderDashboard(AppRoutes.DASHBOARD, {
+        'GET /users/me/abilities': envelope(
+          financialAbilitiesWithout('ACCOUNT'),
+        ),
+      });
+
+      await openCreateMenu();
+
+      expect(
+        await screen.findByRole('menuitem', {
+          name: new RegExp(i18n.t('dashboard.actions.purchase')),
+        }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole('menuitem', {
+          name: new RegExp(i18n.t('dashboard.actions.transaction')),
+        }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('hides the new menu without READ on categories', async () => {
+      renderDashboard(AppRoutes.DASHBOARD, {
+        'GET /users/me/abilities': envelope(
+          financialAbilitiesWithout('TRANSACTION_CATEGORY'),
+        ),
+      });
+
+      expect(
+        await within(await main()).findByRole('heading', {
+          name: i18n.t('dashboard.greeting', { name: sessionUser.name }),
+        }),
+      ).toBeInTheDocument();
+      expect(
+        within(await main()).queryByRole('button', {
+          name: new RegExp(i18n.t('dashboard.actions.create')),
+        }),
+      ).not.toBeInTheDocument();
     });
 
     it('opens the card purchase form from the new menu', async () => {

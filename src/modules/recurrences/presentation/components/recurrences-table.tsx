@@ -30,6 +30,7 @@ import {
 } from '../../domain/recurrence.schema';
 import { useUpdateRecurrenceState } from '../../infra/recurrences.queries';
 import { RecurrenceStateTag } from './recurrence-state-tag';
+import { recurrenceFormDependencies } from './recurrence-form.dependencies';
 
 interface RecurrencesTableProps {
   query: UseQueryResult<PaginatedResponse<Recurrence>>;
@@ -198,12 +199,14 @@ export const RecurrencesTable = ({
             />
             {can('UPDATE', 'RECURRENCE') && !isRecurrenceEnded(recurrence) && (
               <>
-                <IconActionButton
-                  size="small"
-                  icon={<EditOutlined />}
-                  label={t('recurrences.actions.edit', { description })}
-                  onClick={() => onEdit(recurrence)}
-                />
+                {can('UPDATE', 'RECURRENCE', recurrenceFormDependencies) && (
+                  <IconActionButton
+                    size="small"
+                    icon={<EditOutlined />}
+                    label={t('recurrences.actions.edit', { description })}
+                    onClick={() => onEdit(recurrence)}
+                  />
+                )}
                 {state === 'PAUSED' ? (
                   <IconActionButton
                     size="small"

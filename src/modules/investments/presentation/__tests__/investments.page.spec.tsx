@@ -13,6 +13,7 @@ import {
   type StubRoutes,
 } from '@/modules/credit-cards/presentation/__tests__/credit-card-test-support';
 import { formatMoney } from '@/shared/money/money';
+import { financialAbilitiesWithout } from '@/test/financial-abilities';
 import { findDialog } from '@/test/find-dialog';
 import { requestBody } from '@/test/http-stub';
 import {
@@ -62,6 +63,29 @@ describe('InvestmentsPage', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it('hides movements without READ on accounts and the recurring link without READ on recurrences', async () => {
+    const { sent } = renderInvestments({
+      'GET /users/me/abilities': envelope(
+        financialAbilitiesWithout('ACCOUNT', 'RECURRENCE'),
+      ),
+    });
+
+    const row = await findRow(trip.uuid);
+    const action = (key: 'contribute' | 'withdraw' | 'valuate') =>
+      within(row).queryByRole('button', {
+        name: i18n.t(`investments.actions.${key}`, { name: trip.name }),
+      });
+    expect(action('contribute')).not.toBeInTheDocument();
+    expect(action('withdraw')).not.toBeInTheDocument();
+    expect(action('valuate')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', {
+        name: new RegExp(i18n.t('investments.recurringContributions')),
+      }),
+    ).not.toBeInTheDocument();
+    expect(sent('GET /accounts')).toHaveLength(0);
   });
 
   it('links to the recurring contributions', async () => {

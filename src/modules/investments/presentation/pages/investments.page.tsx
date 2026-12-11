@@ -74,12 +74,14 @@ export const InvestmentsPage = () => {
         secondaryActions={
           <>
             <PrintReportButton onClick={() => setPrinting(true)} />
-            <ButtonLink
-              to={RECURRING_CONTRIBUTIONS_PATH}
-              icon={<SyncOutlined />}
-            >
-              {t('investments.recurringContributions')}
-            </ButtonLink>
+            {can('READ', 'RECURRENCE') && (
+              <ButtonLink
+                to={RECURRING_CONTRIBUTIONS_PATH}
+                icon={<SyncOutlined />}
+              >
+                {t('investments.recurringContributions')}
+              </ButtonLink>
+            )}
           </>
         }
       />

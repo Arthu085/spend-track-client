@@ -8,6 +8,7 @@ import {
   transactionCategoryQuery,
   transactionCategoryReferencesQuery,
 } from '@/modules/transaction-categories/infra/transaction-categories.queries';
+import { useCan } from '@/modules/authorization/infra/abilities.queries';
 import { ReferenceSelect } from '@/shared/forms/reference-select';
 import { ReportPeriodField } from '@/shared/reports/report-period-field';
 import {
@@ -33,6 +34,7 @@ export const TransactionsReportModal = ({
   onClose,
 }: TransactionsReportModalProps) => {
   const { t } = useTranslation();
+  const can = useCan();
 
   return (
     <ReportModal
@@ -65,22 +67,29 @@ export const TransactionsReportModal = ({
           }))}
         />
       </Form.Item>
-      <Form.Item name="accountUuid" label={t('transactions.fields.account')}>
-        <ReferenceSelect
-          allowClear
-          placeholder={t('reports.all')}
-          listQuery={(name) => accountReferencesQuery({ name })}
-          detailQuery={accountQuery}
-        />
-      </Form.Item>
-      <Form.Item name="categoryUuid" label={t('transactions.fields.category')}>
-        <ReferenceSelect
-          allowClear
-          placeholder={t('reports.all')}
-          listQuery={(name) => transactionCategoryReferencesQuery({ name })}
-          detailQuery={transactionCategoryQuery}
-        />
-      </Form.Item>
+      {can('READ', 'ACCOUNT') && (
+        <Form.Item name="accountUuid" label={t('transactions.fields.account')}>
+          <ReferenceSelect
+            allowClear
+            placeholder={t('reports.all')}
+            listQuery={(name) => accountReferencesQuery({ name })}
+            detailQuery={accountQuery}
+          />
+        </Form.Item>
+      )}
+      {can('READ', 'TRANSACTION_CATEGORY') && (
+        <Form.Item
+          name="categoryUuid"
+          label={t('transactions.fields.category')}
+        >
+          <ReferenceSelect
+            allowClear
+            placeholder={t('reports.all')}
+            listQuery={(name) => transactionCategoryReferencesQuery({ name })}
+            detailQuery={transactionCategoryQuery}
+          />
+        </Form.Item>
+      )}
     </ReportModal>
   );
 };
