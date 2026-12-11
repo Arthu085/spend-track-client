@@ -16,12 +16,14 @@ import {
   updateRoleAbilities,
 } from '@/modules/authorization/infra/roles.api';
 import { userDetailSchema } from '@/modules/users/domain/user.schema';
+import type { UsersReportParams } from '@/modules/users/domain/users-report';
 import {
   createUser,
   confirmUserEmail,
   deleteUser,
   fetchUser,
   fetchUsers,
+  fetchUsersReport,
   updateOwnProfile,
   updateUser,
   updateUserStatus,
@@ -279,6 +281,61 @@ describe('real backend API contracts', () => {
     await updateUserStatus({ uuid: created.data.uuid, status: 'ACTIVE' });
     expect((await deleteUser(created.data.uuid)).data).toBeNull();
     await expectApiError(fetchUser(created.data.uuid), 404);
+  });
+
+  it('generates the users report and reads its errors from the blob body', async () => {
+    const { uuid } = await login(backend.admin);
+    const params: UsersReportParams = {
+      includeInactive: false,
+      orientation: 'LANDSCAPE',
+      timeZone: 'America/Sao_Paulo',
+    };
+    const otherUuid = '9b2d3c4e-1f0a-4b5c-8d7e-6f5a4b3c2d1e';
+
+    const variations: Partial<UsersReportParams>[] = [
+      {},
+      { orientation: 'PORTRAIT' },
+      { userUuids: [uuid] },
+      { userUuids: [uuid, otherUuid], includeInactive: true },
+      { createdFrom: '2020-01-01', createdTo: '2099-12-31' },
+    ];
+
+    for (const variation of variations) {
+      const pdf = await fetchUsersReport({ ...params, ...variation });
+
+      expect(pdf.type).toBe('application/pdf');
+      expect(await pdf.slice(0, 5).text()).toBe('%PDF-');
+    }
+
+    await expectApiError(
+      fetchUsersReport({ ...params, userUuids: [otherUuid] }),
+      422,
+    );
+  });
+
+  it('lists inactive users along with active ones when asked to', async () => {
+    const userRole = (await fetchRoles()).find(({ role }) => role === 'USER');
+
+    if (!userRole) {
+      throw new Error('The backend did not seed the USER role.');
+    }
+
+    const name = `Inactive ${crypto.randomUUID()}`;
+    const { data: user } = await createUser({
+      name,
+      email: `${crypto.randomUUID()}@example.com`,
+      password: 'StrongPass123!',
+      roleUuids: [userRole.uuid],
+    });
+
+    await updateUserStatus({ uuid: user.uuid, status: 'INACTIVE' });
+
+    expect((await fetchUsers({ name })).data).toEqual([]);
+    expect(
+      (await fetchUsers({ name, includeInactive: true })).data,
+    ).toMatchObject([{ uuid: user.uuid, status: 'INACTIVE' }]);
+
+    await deleteUser(user.uuid);
   });
 
   it('sorts users before pagination and sorts the role listing', async () => {

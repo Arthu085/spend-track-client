@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   type ApiResponse,
   type PaginatedResponse,
+  parseApiData,
   parseApiResponse,
   parsePaginatedResponse,
 } from '@/core/http/api-envelope';
@@ -21,6 +22,7 @@ export interface TransactionCategoryListParams extends ListSortParams<
 > {
   page?: number;
   limit?: number;
+  name?: string;
   kind?: TransactionCategoryKind;
   status?: RecordStatus;
 }
@@ -44,6 +46,16 @@ export const fetchTransactionCategories = async (
   });
 
   return parsePaginatedResponse(transactionCategorySchema, response.data);
+};
+
+export const fetchTransactionCategory = async (
+  uuid: string,
+): Promise<TransactionCategory> => {
+  const response = await httpClient.get<unknown>(
+    `/transaction-categories/${uuid}`,
+  );
+
+  return parseApiData(transactionCategorySchema, response.data);
 };
 
 export const createTransactionCategory = async (

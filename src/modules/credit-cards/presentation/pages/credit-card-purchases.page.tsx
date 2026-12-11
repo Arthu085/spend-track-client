@@ -1,9 +1,10 @@
 import { CreditCardOutlined, PlusOutlined } from '@ant-design/icons';
-import { Button, Card, Flex, Typography } from 'antd';
+import { Button, Card, Flex } from 'antd';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
 import { AppRoutes } from '@/core/router/app-routes';
 import { usePreferences } from '@/modules/preferences/infra/preferences.queries';
+import { ButtonLink } from '@/shared/components/button-link';
 import { PageLoader } from '@/shared/components/page-loader';
 import { todayDateOnly } from '@/shared/date/date-only';
 import { MonthNavigator } from '@/shared/date/month-navigator';
@@ -15,9 +16,12 @@ import {
 } from '@/shared/date/month-ref';
 import { useMonthParam } from '@/shared/date/use-month-param';
 import { useModalTarget } from '@/shared/forms/use-modal-target';
+import { ListPageHeader } from '@/shared/list/list-page-header';
 import { useListParams } from '@/shared/list/use-list-params';
 import { useListSorting } from '@/shared/list/use-list-sorting';
+import { PrintReportButton } from '@/shared/reports/print-report-button';
 import { creditCardPurchaseFiltersShape } from '../../domain/credit-card-form.schemas';
+import { creditCardPurchasesReportFormOf } from '../../domain/credit-card-purchases-report';
 import {
   type CreditCardPurchase,
   creditCardPurchaseSortBySchema,
@@ -25,6 +29,7 @@ import {
 import { useCreditCardPurchases } from '../../infra/credit-cards.queries';
 import { CreditCardPurchaseFormModal } from '../components/credit-card-purchase-form.modal';
 import { CreditCardPurchasesFilters } from '../components/credit-card-purchases-filters';
+import { CreditCardPurchasesReportModal } from '../components/credit-card-purchases-report.modal';
 import { CreditCardPurchasesTable } from '../components/credit-card-purchases-table';
 import { CreditCardRefundModal } from '../components/credit-card-refund.modal';
 
@@ -52,17 +57,13 @@ const PurchasesOfMonth = ({
   });
   const editor = useModalTarget<CreditCardPurchase>();
   const refunding = useModalTarget<CreditCardPurchase>();
+  const [printing, setPrinting] = useState(false);
 
   return (
     <Flex vertical gap="middle">
-      <Flex justify="space-between" align="center" gap="middle" wrap>
-        <Typography.Title level={2} style={{ margin: 0 }}>
-          {t('creditCards.purchases.title')}
-        </Typography.Title>
-        <Flex gap="middle" align="center" wrap>
-          <Link to={AppRoutes.CREDIT_CARDS}>
-            <CreditCardOutlined /> {t('creditCards.title')}
-          </Link>
+      <ListPageHeader
+        title={t('creditCards.purchases.title')}
+        primaryAction={
           <Button
             type="primary"
             icon={<PlusOutlined />}
@@ -70,8 +71,19 @@ const PurchasesOfMonth = ({
           >
             {t('creditCards.purchases.create.title')}
           </Button>
-        </Flex>
-      </Flex>
+        }
+        secondaryActions={
+          <>
+            <PrintReportButton onClick={() => setPrinting(true)} />
+            <ButtonLink
+              to={AppRoutes.CREDIT_CARDS}
+              icon={<CreditCardOutlined />}
+            >
+              {t('creditCards.title')}
+            </ButtonLink>
+          </>
+        }
+      />
       <Card>
         <MonthNavigator
           value={month}
@@ -96,6 +108,11 @@ const PurchasesOfMonth = ({
         open={refunding.open}
         purchase={refunding.target}
         onClose={refunding.close}
+      />
+      <CreditCardPurchasesReportModal
+        open={printing}
+        initialValues={creditCardPurchasesReportFormOf(month, filters)}
+        onClose={() => setPrinting(false)}
       />
     </Flex>
   );

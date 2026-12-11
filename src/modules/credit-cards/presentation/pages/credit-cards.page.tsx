@@ -1,13 +1,16 @@
 import { PlusOutlined, ShoppingOutlined } from '@ant-design/icons';
-import { Button, Flex, Form, Typography } from 'antd';
+import { Button, Flex, Form } from 'antd';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
 import { AppRoutes } from '@/core/router/app-routes';
+import { ButtonLink } from '@/shared/components/button-link';
 import { RecordStatusSelect } from '@/shared/forms/record-status-select';
 import { useModalTarget } from '@/shared/forms/use-modal-target';
 import { ListFiltersForm } from '@/shared/list/list-filters-form';
+import { ListPageHeader } from '@/shared/list/list-page-header';
 import { useListParams } from '@/shared/list/use-list-params';
 import { useListSorting } from '@/shared/list/use-list-sorting';
+import { PrintReportButton } from '@/shared/reports/print-report-button';
 import {
   creditCardFiltersShape,
   defaultCreditCardFilters,
@@ -16,8 +19,10 @@ import {
   type CreditCard,
   creditCardSortBySchema,
 } from '../../domain/credit-card.schema';
+import { creditCardsReportFormOf } from '../../domain/credit-cards-report';
 import { useCreditCards } from '../../infra/credit-cards.queries';
 import { CreditCardFormModal } from '../components/credit-card-form.modal';
+import { CreditCardsReportModal } from '../components/credit-cards-report.modal';
 import { CreditCardsTable } from '../components/credit-cards-table';
 
 export const CreditCardsPage = () => {
@@ -35,17 +40,13 @@ export const CreditCardsPage = () => {
     ...listSorting.sorting,
   });
   const editor = useModalTarget<CreditCard>();
+  const [printing, setPrinting] = useState(false);
 
   return (
     <Flex vertical gap="middle">
-      <Flex justify="space-between" align="center" gap="middle" wrap>
-        <Typography.Title level={2} style={{ margin: 0 }}>
-          {t('creditCards.title')}
-        </Typography.Title>
-        <Flex gap="middle" align="center" wrap>
-          <Link to={AppRoutes.CREDIT_CARD_PURCHASES}>
-            <ShoppingOutlined /> {t('creditCards.purchases.title')}
-          </Link>
+      <ListPageHeader
+        title={t('creditCards.title')}
+        primaryAction={
           <Button
             type="primary"
             icon={<PlusOutlined />}
@@ -53,8 +54,19 @@ export const CreditCardsPage = () => {
           >
             {t('creditCards.create.title')}
           </Button>
-        </Flex>
-      </Flex>
+        }
+        secondaryActions={
+          <>
+            <PrintReportButton onClick={() => setPrinting(true)} />
+            <ButtonLink
+              to={AppRoutes.CREDIT_CARD_PURCHASES}
+              icon={<ShoppingOutlined />}
+            >
+              {t('creditCards.purchases.title')}
+            </ButtonLink>
+          </>
+        }
+      />
       <ListFiltersForm listParams={listParams}>
         <Form.Item name="status" label={t('creditCards.fields.status')}>
           <RecordStatusSelect />
@@ -70,6 +82,11 @@ export const CreditCardsPage = () => {
         open={editor.open}
         card={editor.target}
         onClose={editor.close}
+      />
+      <CreditCardsReportModal
+        open={printing}
+        initialValues={creditCardsReportFormOf(filters)}
+        onClose={() => setPrinting(false)}
       />
     </Flex>
   );

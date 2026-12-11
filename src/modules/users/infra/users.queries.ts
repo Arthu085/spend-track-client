@@ -8,6 +8,7 @@ import {
 import type { ApiResponse } from '@/core/http/api-envelope';
 import { clearSession, sessionQuery } from '@/modules/auth/infra/auth.queries';
 import { useApiSuccessMessage } from '@/shared/feedback/use-api-success-message';
+import { MAX_PAGE_SIZE } from '@/shared/list/use-list-params';
 import {
   changeOwnPassword,
   createUser,
@@ -30,12 +31,25 @@ export const userQuery = (uuid: string) =>
     staleTime: 0,
   });
 
-export const useUsers = (params: UserListParams) =>
-  useQuery({
+export const usersQuery = (params: UserListParams = {}) =>
+  queryOptions({
     queryKey: [...usersKey, 'list', params],
     queryFn: () => fetchUsers(params),
     placeholderData: keepPreviousData,
   });
+
+export const userReferencesQuery = ({ name, ...params }: UserListParams = {}) =>
+  queryOptions({
+    ...usersQuery({
+      limit: MAX_PAGE_SIZE,
+      ...params,
+      name: name || undefined,
+    }),
+    select: ({ data }) => data,
+  });
+
+export const useUsers = (params: UserListParams) =>
+  useQuery(usersQuery(params));
 
 const useUserMutation = <TVariables, TData>(
   mutationFn: (variables: TVariables) => Promise<ApiResponse<TData>>,

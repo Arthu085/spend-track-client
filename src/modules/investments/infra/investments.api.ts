@@ -6,6 +6,7 @@ import {
   parseApiResponse,
   parsePaginatedResponse,
 } from '@/core/http/api-envelope';
+import { fetchPdf } from '@/core/http/fetch-pdf';
 import { httpClient } from '@/core/http/http-client';
 import {
   type ArchiveStatusVariables,
@@ -28,12 +29,14 @@ import {
   investmentSortBySchema,
   type InvestmentType,
 } from '../domain/investment.schema';
+import type { InvestmentsReportParams } from '../domain/investments-report';
 
 export interface InvestmentListParams extends ListSortParams<
   z.infer<typeof investmentSortBySchema>
 > {
   page?: number;
   limit?: number;
+  name?: string;
   type?: InvestmentType;
   status?: RecordStatus;
 }
@@ -74,6 +77,12 @@ export const fetchInvestments = async (
   const response = await httpClient.get<unknown>('/investments', { params });
 
   return parsePaginatedResponse(investmentSchema, response.data);
+};
+
+export const fetchInvestment = async (uuid: string): Promise<Investment> => {
+  const response = await httpClient.get<unknown>(investmentPath(uuid));
+
+  return parseApiData(investmentSchema, response.data);
 };
 
 export const fetchInvestmentMovements = async (
@@ -180,3 +189,7 @@ export const updateInvestmentMovementState = async ({
 
   return parseApiResponse(investmentMovementSchema, response.data);
 };
+
+export const fetchInvestmentsReport = (
+  params: InvestmentsReportParams,
+): Promise<Blob> => fetchPdf('/investments/reports/list', { params });

@@ -120,6 +120,12 @@ timeout, and unexpected errors. DTO validation `400`s send `message` as an array
 messages, which it joins with `; `. When an API error includes `auditId`, the message also displays
 a localized reference label with that value for support investigations.
 
+`fetchPdf(url, { params, paramsSerializer })` (`src/core/http/fetch-pdf.ts`) requests a PDF, which the
+API sends without the envelope, as a `Blob` with a 30-second timeout instead of the default 10. With
+that response type an API error body is also a `Blob`, so it is converted to JSON before the error is
+rethrown and `getApiErrorMessage` shows the API's message. A successful response that is not
+`application/pdf` is rejected.
+
 ### Server state
 
 TanStack Query owns server state. Queries are fresh for 30 seconds, do not refetch on window focus,
@@ -233,6 +239,13 @@ its entries do not fit.
 
 Shared building blocks for feature pages:
 
+- **Page header:** `ListPageHeader` (`src/shared/list/`) shows a listing page's title and optional
+  `description` with its `primaryAction` (create) and `secondaryActions` (such as print). The actions
+  sit beside the title, with the primary one last, and wrap below it when the title would get too
+  narrow. Below 576px each action has its own full-width row below the title, with the primary one
+  first. Actions that open another page, such as the one between
+  credit cards and card purchases, use `ButtonLink` (`src/shared/components/`), a router link that
+  looks like a button.
 - **List parameters:** `useListParams(filterShape)` (`src/shared/list/`) keeps `page`, `limit`, and
   filters in the URL search string, so a list survives reloads and works with the browser history.
   Each filter is a string parsed with its Zod schema; an invalid or empty value is ignored, as are
@@ -266,12 +279,47 @@ Shared building blocks for feature pages:
   with a submit button, disables it while submitting, and destroys its fields when hidden, so each
   opening starts from `initialValues`. A failed submit reports its error through the feedback
   modal, so the form stays open with the typed values. `readOnly` disables every field, ignores
-  submits, and leaves only a close button, for records that can be viewed but not changed. `width`
+  submits, and leaves only a close button, for records that can be viewed but not changed.
+  `submitText` replaces the submit button's default "Save" text. `width`
   widens the modal for forms that lay compact fields side by side. `useModalTarget` holds a
   modal's open flag and the record it shows, and keeps that record while the modal closes, so the
   title and fields do not change during the closing animation.
 - **Inputs:** `RecordStatusSelect` offers the shared `ACTIVE`/`INACTIVE` record status
   (`src/shared/domain/`) with localized labels.
+- **Reference selects:** `ReferenceSelect` (`src/shared/forms/`) picks records of an API list
+  (`{ uuid, name }` items) as a `Form.Item` child, single or with `mode="multiple"`, and passes the
+  usual Select props through. It searches on the server: the typed term is trimmed and debounced
+  by `REFERENCE_SEARCH_DEBOUNCE_MS` (300 ms, through `useDebouncedValue` in `src/shared/hooks/`),
+  an empty term shows the first page, the previous results stay while the next load, and the
+  dropdown shows a loading or no-results state. It takes TanStack `queryOptions` factories, not
+  hooks: `listQuery(search)` returns the items, and `detailQuery(uuid)` loads one record. Labels of
+  selected values survive later searches; a selected value the select has never listed (a URL
+  filter, an edited record outside the first page) is labeled through `detailQuery` once the first
+  page has loaded. `references` supplies records whose labels are already known, such as an edited
+  record's inactive account, which detail routes refuse; they are also offered while the search is
+  empty. `exclude` hides values chosen in other fields. The users module and each financial
+  module export the factories from `infra/*.queries.ts`, as accounts do: `accountsQuery(params)` for
+  the list and `accountQuery(uuid)` for one record, which the `use*` hooks build on so query keys and
+  invalidation stay the same, and `accountReferencesQuery(params)`, the list for selects, which adds
+  the `name` search to the screen's fixed filters (such as `status: 'ACTIVE'` or a category kind)
+  and requests `MAX_PAGE_SIZE` items.
+- **Date ranges:** `DatePicker.RangePicker` takes `format={dateInputFormat(i18n.language)}`, like
+  every date picker, because Ant Design's locales default to `YYYY-MM-DD`. In a form, prevent the
+  default action of Enter in it, or confirming the first date submits the form. Below 576px
+  `src/index.css` shows one month instead of two.
+- **PDFs:** `openPdf(pdf, fileName)` (`src/shared/files/open-pdf.ts`) shows the `Blob` a `fetchPdf`
+  request returned in a new tab. Call it once the PDF has arrived, so a failed request never opens a
+  tab. Browsers allow a new tab only for a few seconds after the user's click; when the PDF takes
+  longer, or pop-ups are blocked, the file is downloaded as `fileName` instead. The object URL is
+  released when the tab is closed, so reloading or saving the PDF keeps working until then.
+- **Reports:** `src/shared/reports/` holds the pieces every report modal shares. `PrintReportButton`
+  goes in the page's `secondaryActions`. `ReportModal` wraps `FormModal` with the **Generate PDF**
+  button and the orientation radio, opens the PDF through `useOpenReport` (`fetchPdf`, then
+  `openPdf` with the modal title as the file name), shows errors in the error dialog, and stays
+  open with its values after a report, so another can follow. `ReportPeriodField` is the optional
+  period range picker (Enter never submits it), and `IncludeInactiveField` the inactive records
+  checkbox. `report-options.ts` converts a form to the shared query: portrait by default, because the
+  API defaults to landscape, the browser's time zone, and `from`/`to` dates.
 - **Success messages:** a mutation opts in by calling `useApiSuccessMessage()`
   (`src/shared/feedback/`) and passing its result to `onSuccess`; it shows the response's
   `meta.message` with Ant Design's `message.success`, or a generic localized message when the API
@@ -467,8 +515,9 @@ accounts column sorts by the source account's name and the category column by it
 - **Form:** one `FormModal` creates and edits. The type (income, expense, or transfer) is fixed after
   creation and decides the fields: income and expenses need a category of the same kind, transfers
   a destination account other than the source. Account and category selects offer active records
-  only (keeping the transaction's current one when it is inactive), loading the first 50 of each
-  (the API's page cap), and a new transaction starts
+  only (keeping the transaction's current one when it is inactive) and search them on the server
+  with `ReferenceSelect`, so records beyond the API's page cap of 50 can be found, and a new
+  transaction starts
   from today's date and the default active account, which stays changeable. A new transaction is
   planned or already completed; the effective date of a completed one defaults to its date on the
   API when left empty.
@@ -484,6 +533,10 @@ accounts column sorts by the source account's name and the category column by it
 - **Recurring occurrences:** a planned transaction generated by a recurrence carries
   `recurrence: { uuid, occurrenceDate }`; it is completed, edited, or canceled here with the same
   rules as any planned transaction (see [Recurrences](#recurrences)).
+- **Report:** the Print button opens a [report modal](#lists-and-forms) for
+  `GET /transactions/reports/list`. It starts from the page's month as its period and from the type,
+  state, account, and category filters; the period can be changed or cleared, and the description
+  filter is not sent.
 - **Freshness:** every transaction mutation shows the API message and invalidates the transactions,
   dashboard, accounts, and recurrence queries, because balances and occurrences change.
 
@@ -502,6 +555,10 @@ uses (`409`, with a message suggesting deactivation instead), which opens the er
 message. The form hints explain the opening balance rules the API enforces: no operation can be
 dated before the opening date, which moves later only up to the earliest operation (`422`, shown in
 the same dialog), while changing the amount shifts the balance by the difference.
+
+- **Report:** the Print button opens a [report modal](#lists-and-forms) for `GET /accounts/reports/list`
+  with the account type and whether to print inactive accounts, checked unless the list is filtered to
+  active accounts. The PDF lists names, types, opening balances, and current balances.
 
 ### Credit cards
 
@@ -544,6 +601,12 @@ purchases are not transactions: they never change an account balance until an in
   only while the API marks the purchase `deletable`; refund is offered while something is still
   refundable and defaults to the refundable amount and today's date. A refund on an already paid
   invoice becomes credit on the next invoice.
+- **Reports:** the cards page and the purchases page each have a Print button that opens a
+  [report modal](#lists-and-forms). The cards report (`GET /credit-cards/reports/list`) asks whether
+  to print archived cards, checked unless the list is filtered to active cards, and lists limits,
+  outstanding amounts, and available limits. The purchases report
+  (`GET /credit-cards/reports/purchases`) starts from the page's month as its period and from the
+  card and category filters; the period can be changed or cleared.
 - **Freshness:** every credit card mutation shows the API message and invalidates the credit card,
   dashboard, accounts, and recurrence queries, because payments change account balances and
   recurrences show card names.
@@ -594,6 +657,9 @@ operation changes.
 - **Saving strategy:** a monthly contribution can keep a minimum balance in the account and suggest
   what is left of the month as an additional contribution. Turning the switch off on edit sends
   `savingStrategy: null`, which clears it without changing existing movements.
+- **Report:** the Print button opens a [report modal](#lists-and-forms) for
+  `GET /recurrences/reports/list`, starting from the list's type and state filters. The PDF lists the
+  schedule, target, next occurrence, state, and amount of each recurrence.
 - **Freshness:** every recurrence mutation shows the API message and invalidates the recurrence,
   transactions, credit card, dashboard, and accounts queries, because occurrences are planned
   transactions or card charges, and confirming changes balances and invoices.
@@ -658,6 +724,10 @@ API derives from its movements: contributions minus withdrawals plus valuation a
   can be canceled; movements are never edited or deleted, so the history stays traceable. An
   archived investment accepts no new movements but keeps its history, and its planned movements can
   still be confirmed or canceled here.
+- **Report:** the Print button opens a [report modal](#lists-and-forms) for
+  `GET /investments/reports/list`, starting from the list's type filter, with whether to print archived
+  investments, checked unless the list is filtered to active ones. The PDF lists contributed,
+  withdrawn, current, and target values with the progress.
 - **Freshness:** investment mutations show the API message and invalidate the investment, dashboard,
   and accounts queries, because contributions and withdrawals change account balances.
 
@@ -715,13 +785,21 @@ Users menu entry needs the same ability.
   confirm the displayed address before calling `PUT /users/:uuid/email-confirmation` with
   `{ email }`. The API rejects a changed address with `409`, so the operator must review it again.
   Success shows the API message and refreshes users queries; failures open the error dialog.
+- **Report:** the Print button opens a [report modal](#lists-and-forms) that generates the PDF of
+  `GET /users/reports/list` and opens it in a new tab. Every filter is optional: the creation
+  period, up to 100 users, and whether to print inactive users. The users select lists inactive
+  users only while that box is checked, and unchecking it removes the inactive ones already
+  selected. The request sends the browser's time zone, which the API uses for the period and the
+  printed dates, and repeats the `userUuids` key for each user, the array format the API reads
+  (`paramsSerializer: { indexes: null }`). The project name printed on the report is the API's
+  `APP_NAME`, which must match `VITE_APP_NAME`.
 - **Status and delete:** a switch activates or deactivates a user, and delete asks for
   confirmation. A delete that empties the last page moves to the previous one.
 - **Feedback:** every mutation shows the API's success message and refetches the users queries;
   failed saves, status changes, deletes, and user loads open the error dialog.
 
-Create needs `CREATE`, edit and the status switch `UPDATE`, and delete `DELETE` on `USER`; actions
-without the ability are hidden.
+The report needs only the page's `READ`; create needs `CREATE`, edit and the status switch `UPDATE`,
+and delete `DELETE` on `USER`; actions without the ability are hidden.
 
 ### Account
 

@@ -25,6 +25,13 @@ Rules for every change to this repository. Project scope and layout are in
 - Use semantic HTML, associated form labels, accessible names, and keyboard-operable controls.
   Navigate with links, not buttons.
 - Build UI with Ant Design components and theme tokens before writing custom CSS.
+- Selects over API entities use `ReferenceSelect` (`src/shared/forms/`), which searches on the
+  server, never a `Select` filtered on the client over one loaded page. Selects over fixed enums
+  keep the plain Ant Design `Select`.
+- Listing pages put their title and page-level actions, such as create and print, in `ListPageHeader`
+  (`src/shared/list/`). On phones (below 576px) every action takes a full-width row below the title,
+  with the primary action first. Do not lay these buttons out by hand. An action that opens another
+  page is a `ButtonLink` (`src/shared/components/`).
 - Every required form field shows the Ant Design required asterisk (`*`). Never hide it with
   `requiredMark={false}`. `zodRule` (`src/shared/forms/zod-rule.ts`) marks the field required when
   its schema rejects an empty value; give custom rules for required fields `required: true`.

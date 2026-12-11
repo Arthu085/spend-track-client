@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 interface FormModalProps<T> {
   open: boolean;
   title: ReactNode;
+  submitText?: ReactNode;
   initialValues?: Partial<T>;
   submitting: boolean;
   readOnly?: boolean;
@@ -17,6 +18,7 @@ interface FormModalProps<T> {
 export const FormModal = <T extends object>({
   open,
   title,
+  submitText,
   initialValues,
   submitting,
   readOnly = false,
@@ -32,7 +34,7 @@ export const FormModal = <T extends object>({
       open={open}
       title={title}
       width={width}
-      okText={t('common.save')}
+      okText={submitText ?? t('common.save')}
       okButtonProps={{ htmlType: 'submit' }}
       cancelText={readOnly ? t('common.close') : undefined}
       footer={readOnly ? (_, { CancelBtn }) => <CancelBtn /> : undefined}

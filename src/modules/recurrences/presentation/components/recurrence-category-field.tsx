@@ -1,15 +1,20 @@
-import { Form, Select } from 'antd';
+import { Form } from 'antd';
 import { useTranslation } from 'react-i18next';
 import type { TransactionCategoryKind } from '@/modules/transaction-categories/domain/transaction-category.schema';
-import { useTransactionCategories } from '@/modules/transaction-categories/infra/transaction-categories.queries';
+import {
+  transactionCategoryQuery,
+  transactionCategoryReferencesQuery,
+} from '@/modules/transaction-categories/infra/transaction-categories.queries';
 import { requiredUuidSchema } from '@/modules/transactions/domain/transaction-form.schemas';
-import { toReferenceOptions } from '@/modules/transactions/presentation/components/reference-options';
+import {
+  type Reference,
+  ReferenceSelect,
+} from '@/shared/forms/reference-select';
 import { zodRule } from '@/shared/forms/zod-rule';
-import { MAX_PAGE_SIZE } from '@/shared/list/use-list-params';
 
 interface RecurrenceCategoryFieldProps {
   kind: TransactionCategoryKind;
-  retained?: Parameters<typeof toReferenceOptions>[1];
+  retained?: Reference;
 }
 
 export const RecurrenceCategoryField = ({
@@ -17,11 +22,6 @@ export const RecurrenceCategoryField = ({
   retained,
 }: RecurrenceCategoryFieldProps) => {
   const { t } = useTranslation();
-  const { data: categories } = useTransactionCategories({
-    kind,
-    status: 'ACTIVE',
-    limit: MAX_PAGE_SIZE,
-  });
 
   return (
     <Form.Item
@@ -29,9 +29,12 @@ export const RecurrenceCategoryField = ({
       label={t('recurrences.fields.category')}
       rules={[zodRule(requiredUuidSchema)]}
     >
-      <Select
-        showSearch={{ optionFilterProp: 'label' }}
-        options={toReferenceOptions(categories?.data ?? [], retained)}
+      <ReferenceSelect
+        listQuery={(name) =>
+          transactionCategoryReferencesQuery({ kind, status: 'ACTIVE', name })
+        }
+        detailQuery={transactionCategoryQuery}
+        references={retained ? [retained] : undefined}
       />
     </Form.Item>
   );

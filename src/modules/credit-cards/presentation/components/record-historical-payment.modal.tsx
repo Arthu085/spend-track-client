@@ -1,8 +1,14 @@
-import { DatePicker, Form, Select, Typography } from 'antd';
+import { queryOptions } from '@tanstack/react-query';
+import { DatePicker, Form, Typography } from 'antd';
 import type { Dayjs } from 'dayjs';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Account } from '@/modules/accounts/domain/account.schema';
-import { useAccounts } from '@/modules/accounts/infra/accounts.queries';
+import {
+  accountQuery,
+  anyStatusAccountReferencesQuery,
+  useAccounts,
+} from '@/modules/accounts/infra/accounts.queries';
 import {
   DATE_ONLY_FORMAT,
   dateInputFormat,
@@ -11,6 +17,7 @@ import {
 } from '@/shared/date/date-only';
 import { useFeedbackModal } from '@/shared/feedback/use-feedback-modal';
 import { FormModal } from '@/shared/forms/form-modal';
+import { ReferenceSelect } from '@/shared/forms/reference-select';
 import { zodRule } from '@/shared/forms/zod-rule';
 import { MAX_PAGE_SIZE } from '@/shared/list/use-list-params';
 import { MoneyInput } from '@/shared/money/money-input';
@@ -23,36 +30,25 @@ import {
 import type { CreditCardInvoice } from '../../domain/credit-card.schema';
 import { useRecordHistoricalSettlement } from '../../infra/credit-cards.queries';
 
-const useOwnAccounts = (): Account[] => {
-  const { data: active } = useAccounts({
-    status: 'ACTIVE',
-    limit: MAX_PAGE_SIZE,
-  });
-  const { data: archived } = useAccounts({
-    status: 'INACTIVE',
-    limit: MAX_PAGE_SIZE,
-  });
-  const accounts = [...(active?.data ?? []), ...(archived?.data ?? [])];
-
-  return accounts.filter(
-    ({ uuid }, index) =>
-      accounts.findIndex((account) => account.uuid === uuid) === index,
-  );
-};
-
 interface HistoricalPaymentFieldsProps {
-  accounts: Account[];
+  defaultAccount?: Account;
 }
 
 const HistoricalPaymentFields = ({
-  accounts,
+  defaultAccount,
 }: HistoricalPaymentFieldsProps) => {
   const { t, i18n } = useTranslation();
   const { shape } = creditCardPaymentFormSchema;
+  const [chosenAccount, setChosenAccount] = useState<Account>();
   const selectedUuid = Form.useWatch<string | undefined>('accountUuid');
   const openingOf = (uuid: unknown) =>
-    accounts.find((account) => account.uuid === uuid)?.openingBalanceDate;
+    [chosenAccount, defaultAccount].find((account) => account?.uuid === uuid)
+      ?.openingBalanceDate;
   const selectedOpening = openingOf(selectedUuid);
+  const labelOf = ({ name, status }: Account) =>
+    status === 'ACTIVE'
+      ? name
+      : t('creditCards.historical.archivedAccount', { name });
 
   return (
     <>
@@ -62,15 +58,19 @@ const HistoricalPaymentFields = ({
         extra={t('creditCards.historical.accountHint')}
         rules={[zodRule(shape.accountUuid)]}
       >
-        <Select
-          showSearch={{ optionFilterProp: 'label' }}
-          options={accounts.map(({ uuid, name, status }) => ({
-            value: uuid,
-            label:
-              status === 'ACTIVE'
-                ? name
-                : t('creditCards.historical.archivedAccount', { name }),
-          }))}
+        <ReferenceSelect
+          listQuery={(name) =>
+            queryOptions({
+              ...anyStatusAccountReferencesQuery(name),
+              select: (accounts) =>
+                accounts.map((account) => ({
+                  ...account,
+                  name: labelOf(account),
+                })),
+            })
+          }
+          detailQuery={accountQuery}
+          onSelect={(_uuid, { reference }) => setChosenAccount(reference)}
         />
       </Form.Item>
       <Form.Item
@@ -145,8 +145,11 @@ export const RecordHistoricalPaymentModal = ({
   const { t } = useTranslation();
   const { showError } = useFeedbackModal();
   const mutation = useRecordHistoricalSettlement();
-  const accounts = useOwnAccounts();
-  const defaultAccountUuid = accounts.find(({ isDefault }) => isDefault)?.uuid;
+  const { data: accounts } = useAccounts({
+    status: 'ACTIVE',
+    limit: MAX_PAGE_SIZE,
+  });
+  const defaultAccount = accounts?.data.find(({ isDefault }) => isDefault);
 
   const submit = (values: CreditCardPaymentForm) => {
     if (!invoice) {
@@ -169,7 +172,7 @@ export const RecordHistoricalPaymentModal = ({
       open={open}
       title={t('creditCards.historical.title')}
       initialValues={{
-        accountUuid: defaultAccountUuid,
+        accountUuid: defaultAccount?.uuid,
         amount: invoice?.outstanding,
       }}
       submitting={mutation.isPending}
@@ -185,7 +188,7 @@ export const RecordHistoricalPaymentModal = ({
       <Typography.Paragraph type="secondary">
         {t('creditCards.historical.hint')}
       </Typography.Paragraph>
-      <HistoricalPaymentFields accounts={accounts} />
+      <HistoricalPaymentFields defaultAccount={defaultAccount} />
     </FormModal>
   );
 };

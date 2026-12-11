@@ -1,12 +1,14 @@
 import { PlusOutlined, SyncOutlined } from '@ant-design/icons';
-import { Button, Flex, Typography } from 'antd';
+import { Button, Flex } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
 import { AppRoutes } from '@/core/router/app-routes';
+import { ButtonLink } from '@/shared/components/button-link';
 import { useModalTarget } from '@/shared/forms/use-modal-target';
+import { ListPageHeader } from '@/shared/list/list-page-header';
 import { useListParams } from '@/shared/list/use-list-params';
 import { useListSorting } from '@/shared/list/use-list-sorting';
+import { PrintReportButton } from '@/shared/reports/print-report-button';
 import {
   defaultInvestmentFilters,
   investmentFiltersShape,
@@ -15,6 +17,7 @@ import {
   type Investment,
   investmentSortBySchema,
 } from '../../domain/investment.schema';
+import { investmentsReportFormOf } from '../../domain/investments-report';
 import { useInvestments } from '../../infra/investments.queries';
 import { InvestmentFormModal } from '../components/investment-form.modal';
 import {
@@ -23,6 +26,7 @@ import {
 } from '../components/investment-movement.modal';
 import { InvestmentValuationModal } from '../components/investment-valuation.modal';
 import { InvestmentsFilters } from '../components/investments-filters';
+import { InvestmentsReportModal } from '../components/investments-report.modal';
 import { InvestmentsTable } from '../components/investments-table';
 
 type EditorState =
@@ -47,22 +51,14 @@ export const InvestmentsPage = () => {
   const [editor, setEditor] = useState<EditorState | null>(null);
   const moving = useModalTarget<MovementTarget>();
   const valuating = useModalTarget<Investment>();
+  const [printing, setPrinting] = useState(false);
 
   return (
     <Flex vertical gap="middle">
-      <Flex justify="space-between" align="center" gap="middle" wrap>
-        <div>
-          <Typography.Title level={2} style={{ margin: 0 }}>
-            {t('investments.title')}
-          </Typography.Title>
-          <Typography.Text type="secondary">
-            {t('investments.description')}
-          </Typography.Text>
-        </div>
-        <Flex gap="middle" align="center" wrap>
-          <Link to={RECURRING_CONTRIBUTIONS_PATH}>
-            <SyncOutlined /> {t('investments.recurringContributions')}
-          </Link>
+      <ListPageHeader
+        title={t('investments.title')}
+        description={t('investments.description')}
+        primaryAction={
           <Button
             type="primary"
             icon={<PlusOutlined />}
@@ -70,8 +66,19 @@ export const InvestmentsPage = () => {
           >
             {t('investments.create.title')}
           </Button>
-        </Flex>
-      </Flex>
+        }
+        secondaryActions={
+          <>
+            <PrintReportButton onClick={() => setPrinting(true)} />
+            <ButtonLink
+              to={RECURRING_CONTRIBUTIONS_PATH}
+              icon={<SyncOutlined />}
+            >
+              {t('investments.recurringContributions')}
+            </ButtonLink>
+          </>
+        }
+      />
       <InvestmentsFilters listParams={listParams} />
       <InvestmentsTable
         query={investmentsQuery}
@@ -95,6 +102,11 @@ export const InvestmentsPage = () => {
         open={valuating.open}
         investment={valuating.target}
         onClose={valuating.close}
+      />
+      <InvestmentsReportModal
+        open={printing}
+        initialValues={investmentsReportFormOf(filters)}
+        onClose={() => setPrinting(false)}
       />
     </Flex>
   );

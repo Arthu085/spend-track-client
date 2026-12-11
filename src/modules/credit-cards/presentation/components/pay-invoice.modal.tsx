@@ -1,11 +1,15 @@
-import { DatePicker, Form, Select, Typography } from 'antd';
+import { DatePicker, Form, Typography } from 'antd';
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
-import { useAccounts } from '@/modules/accounts/infra/accounts.queries';
-import { toReferenceOptions } from '@/modules/transactions/presentation/components/reference-options';
+import {
+  accountQuery,
+  accountReferencesQuery,
+  useAccounts,
+} from '@/modules/accounts/infra/accounts.queries';
 import { dateInputFormat, todayDateOnly } from '@/shared/date/date-only';
 import { useFeedbackModal } from '@/shared/feedback/use-feedback-modal';
 import { FormModal } from '@/shared/forms/form-modal';
+import { ReferenceSelect } from '@/shared/forms/reference-select';
 import { zodRule } from '@/shared/forms/zod-rule';
 import { MAX_PAGE_SIZE } from '@/shared/list/use-list-params';
 import { MoneyInput } from '@/shared/money/money-input';
@@ -84,9 +88,11 @@ export const PayInvoiceModal = ({
         label={t('creditCards.fields.account')}
         rules={[zodRule(shape.accountUuid)]}
       >
-        <Select
-          showSearch={{ optionFilterProp: 'label' }}
-          options={toReferenceOptions(accounts?.data ?? [])}
+        <ReferenceSelect
+          listQuery={(name) =>
+            accountReferencesQuery({ status: 'ACTIVE', name })
+          }
+          detailQuery={accountQuery}
         />
       </Form.Item>
       <Form.Item

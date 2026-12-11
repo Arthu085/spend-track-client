@@ -1,10 +1,12 @@
 import { PlusOutlined } from '@ant-design/icons';
-import { Button, Flex, Typography } from 'antd';
+import { Button, Flex } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useModalTarget } from '@/shared/forms/use-modal-target';
+import { ListPageHeader } from '@/shared/list/list-page-header';
 import { useListParams } from '@/shared/list/use-list-params';
 import { useListSorting } from '@/shared/list/use-list-sorting';
+import { PrintReportButton } from '@/shared/reports/print-report-button';
 import {
   defaultRecurrenceFilters,
   recurrenceFiltersShape,
@@ -13,12 +15,14 @@ import {
   type Recurrence,
   recurrenceSortBySchema,
 } from '../../domain/recurrence.schema';
+import { recurrencesReportFormOf } from '../../domain/recurrences-report';
 import { useRecurrences } from '../../infra/recurrences.queries';
 import { EditRecurrenceModal } from '../components/edit-recurrence.modal';
 import { EndRecurrenceModal } from '../components/end-recurrence.modal';
 import { RecurrenceFormModal } from '../components/recurrence-form.modal';
 import { RecurrenceOccurrencesModal } from '../components/recurrence-occurrences.modal';
 import { RecurrencesFilters } from '../components/recurrences-filters';
+import { RecurrencesReportModal } from '../components/recurrences-report.modal';
 import { RecurrencesTable } from '../components/recurrences-table';
 
 export const RecurrencesPage = () => {
@@ -39,21 +43,25 @@ export const RecurrencesPage = () => {
   const editing = useModalTarget<Recurrence>();
   const ending = useModalTarget<Recurrence>();
   const viewing = useModalTarget<Recurrence>();
+  const [printing, setPrinting] = useState(false);
 
   return (
     <Flex vertical gap="middle">
-      <Flex justify="space-between" align="center" gap="middle" wrap>
-        <Typography.Title level={2} style={{ margin: 0 }}>
-          {t('recurrences.title')}
-        </Typography.Title>
-        <Button
-          type="primary"
-          icon={<PlusOutlined />}
-          onClick={() => setCreating(true)}
-        >
-          {t('recurrences.create.title')}
-        </Button>
-      </Flex>
+      <ListPageHeader
+        title={t('recurrences.title')}
+        primaryAction={
+          <Button
+            type="primary"
+            icon={<PlusOutlined />}
+            onClick={() => setCreating(true)}
+          >
+            {t('recurrences.create.title')}
+          </Button>
+        }
+        secondaryActions={
+          <PrintReportButton onClick={() => setPrinting(true)} />
+        }
+      />
       <RecurrencesFilters listParams={listParams} />
       <RecurrencesTable
         query={recurrencesQuery}
@@ -81,6 +89,11 @@ export const RecurrencesPage = () => {
         open={viewing.open}
         recurrence={viewing.target}
         onClose={viewing.close}
+      />
+      <RecurrencesReportModal
+        open={printing}
+        initialValues={recurrencesReportFormOf(filters)}
+        onClose={() => setPrinting(false)}
       />
     </Flex>
   );

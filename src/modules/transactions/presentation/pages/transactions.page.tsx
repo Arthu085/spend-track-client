@@ -1,5 +1,6 @@
 import { PlusOutlined } from '@ant-design/icons';
-import { Button, Card, Flex, Typography } from 'antd';
+import { Button, Card, Flex } from 'antd';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePreferences } from '@/modules/preferences/infra/preferences.queries';
 import { PageLoader } from '@/shared/components/page-loader';
@@ -13,17 +14,21 @@ import {
 } from '@/shared/date/month-ref';
 import { useMonthParam } from '@/shared/date/use-month-param';
 import { useModalTarget } from '@/shared/forms/use-modal-target';
+import { ListPageHeader } from '@/shared/list/list-page-header';
 import { useListParams } from '@/shared/list/use-list-params';
 import { useListSorting } from '@/shared/list/use-list-sorting';
+import { PrintReportButton } from '@/shared/reports/print-report-button';
 import { transactionFiltersShape } from '../../domain/transaction-form.schemas';
 import {
   type Transaction,
   transactionSortBySchema,
 } from '../../domain/transaction.schema';
+import { transactionsReportFormOf } from '../../domain/transactions-report';
 import { useTransactions } from '../../infra/transactions.queries';
 import { CompleteTransactionModal } from '../components/complete-transaction.modal';
 import { TransactionFormModal } from '../components/transaction-form.modal';
 import { TransactionsFilters } from '../components/transactions-filters';
+import { TransactionsReportModal } from '../components/transactions-report.modal';
 import { TransactionsTable } from '../components/transactions-table';
 
 interface TransactionsOfMonthProps {
@@ -50,21 +55,25 @@ const TransactionsOfMonth = ({
   });
   const editor = useModalTarget<Transaction>();
   const completing = useModalTarget<Transaction>();
+  const [printing, setPrinting] = useState(false);
 
   return (
     <Flex vertical gap="middle">
-      <Flex justify="space-between" align="center" gap="middle" wrap>
-        <Typography.Title level={2} style={{ margin: 0 }}>
-          {t('transactions.title')}
-        </Typography.Title>
-        <Button
-          type="primary"
-          icon={<PlusOutlined />}
-          onClick={() => editor.show()}
-        >
-          {t('transactions.create.title')}
-        </Button>
-      </Flex>
+      <ListPageHeader
+        title={t('transactions.title')}
+        primaryAction={
+          <Button
+            type="primary"
+            icon={<PlusOutlined />}
+            onClick={() => editor.show()}
+          >
+            {t('transactions.create.title')}
+          </Button>
+        }
+        secondaryActions={
+          <PrintReportButton onClick={() => setPrinting(true)} />
+        }
+      />
       <Card>
         <MonthNavigator
           value={month}
@@ -89,6 +98,11 @@ const TransactionsOfMonth = ({
         open={completing.open}
         transaction={completing.target}
         onClose={completing.close}
+      />
+      <TransactionsReportModal
+        open={printing}
+        initialValues={transactionsReportFormOf(month, filters)}
+        onClose={() => setPrinting(false)}
       />
     </Flex>
   );

@@ -46,3 +46,16 @@ body {
     scrollbar-color: var(--sidebar-scrollbar-thumb) transparent;
   }
 }
+
+/* Ant Design range pickers show two months side by side, which does not fit a phone. Only the first
+   month is shown there, with the next buttons that Ant Design leaves to the second. */
+@media (max-width: 575px) {
+  .ant-picker-panels > .ant-picker-panel:nth-child(2) {
+    display: none;
+  }
+
+  .ant-picker-panels .ant-picker-header-next-btn,
+  .ant-picker-panels .ant-picker-header-super-next-btn {
+    visibility: visible !important;
+  }
+}

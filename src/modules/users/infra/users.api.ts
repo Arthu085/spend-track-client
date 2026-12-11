@@ -6,6 +6,7 @@ import {
   parseApiResponse,
   parsePaginatedResponse,
 } from '@/core/http/api-envelope';
+import { fetchPdf } from '@/core/http/fetch-pdf';
 import { httpClient } from '@/core/http/http-client';
 import type { ListFilters } from '@/shared/list/use-list-params';
 import type { ListSortParams } from '@/shared/list/use-list-sorting';
@@ -24,10 +25,12 @@ import {
   userListItemSchema,
   userSortBySchema,
 } from '../domain/user.schema';
+import type { UsersReportParams } from '../domain/users-report';
 
 export type UserListParams = {
-  page: number;
-  limit: number;
+  page?: number;
+  limit?: number;
+  includeInactive?: boolean;
 } & ListFilters<typeof userFiltersShape> &
   ListSortParams<z.infer<typeof userSortBySchema>>;
 
@@ -54,6 +57,12 @@ export const fetchUser = async (uuid: string): Promise<UserDetail> => {
 
   return parseApiData(userDetailSchema, response.data);
 };
+
+export const fetchUsersReport = (params: UsersReportParams): Promise<Blob> =>
+  fetchPdf('/users/reports/list', {
+    params,
+    paramsSerializer: { indexes: null },
+  });
 
 export const createUser = async (
   payload: CreateUserForm,

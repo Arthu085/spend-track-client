@@ -1,9 +1,17 @@
-import { Col, DatePicker, Form, Input, Radio, Row, Select } from 'antd';
+import { Col, DatePicker, Form, Input, Radio, Row } from 'antd';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useAccounts } from '@/modules/accounts/infra/accounts.queries';
-import { useTransactionCategories } from '@/modules/transaction-categories/infra/transaction-categories.queries';
+import {
+  accountQuery,
+  accountReferencesQuery,
+  useAccounts,
+} from '@/modules/accounts/infra/accounts.queries';
+import {
+  transactionCategoryQuery,
+  transactionCategoryReferencesQuery,
+} from '@/modules/transaction-categories/infra/transaction-categories.queries';
 import { dateInputFormat } from '@/shared/date/date-only';
+import { ReferenceSelect } from '@/shared/forms/reference-select';
 import { zodRule } from '@/shared/forms/zod-rule';
 import { MAX_PAGE_SIZE } from '@/shared/list/use-list-params';
 import { MoneyInput } from '@/shared/money/money-input';
@@ -18,7 +26,6 @@ import {
   type TransactionType,
   transactionTypeSchema,
 } from '../../domain/transaction.schema';
-import { toReferenceOptions } from './reference-options';
 
 const HALF_WIDTH = { xs: 24, sm: 12 } as const;
 
@@ -41,18 +48,12 @@ export const TransactionFormFields = ({
     status: 'ACTIVE',
     limit: MAX_PAGE_SIZE,
   });
-  const { data: categories } = useTransactionCategories({
-    kind: type === 'INCOME' ? 'INCOME' : 'EXPENSE',
-    status: 'ACTIVE',
-    limit: MAX_PAGE_SIZE,
-  });
   const { shape } = transactionFormSchema;
   const isCreating = transaction === undefined;
   const isPlanned = isCreating || transaction.state === 'PLANNED';
   const defaultAccountUuid = accounts?.data.find(
     ({ isDefault }) => isDefault,
   )?.uuid;
-  const activeAccounts = accounts?.data ?? [];
   const dateFormat = dateInputFormat(i18n.language);
 
   useEffect(() => {
@@ -130,10 +131,13 @@ export const TransactionFormFields = ({
             label={t(`transactions.accountLabels.${type}`)}
             rules={[zodRule(requiredUuidSchema)]}
           >
-            <Select
-              showSearch={{ optionFilterProp: 'label' }}
+            <ReferenceSelect
               disabled={!isPlanned}
-              options={toReferenceOptions(activeAccounts, transaction?.account)}
+              listQuery={(name) =>
+                accountReferencesQuery({ status: 'ACTIVE', name })
+              }
+              detailQuery={accountQuery}
+              references={transaction ? [transaction.account] : undefined}
             />
           </Form.Item>
         </Col>
@@ -155,13 +159,18 @@ export const TransactionFormFields = ({
                 }),
               ]}
             >
-              <Select
-                showSearch={{ optionFilterProp: 'label' }}
+              <ReferenceSelect
                 disabled={!isPlanned}
-                options={toReferenceOptions(
-                  activeAccounts.filter(({ uuid }) => uuid !== accountUuid),
-                  transaction?.destinationAccount,
-                )}
+                listQuery={(name) =>
+                  accountReferencesQuery({ status: 'ACTIVE', name })
+                }
+                detailQuery={accountQuery}
+                exclude={accountUuid ? [accountUuid] : undefined}
+                references={
+                  transaction?.destinationAccount
+                    ? [transaction.destinationAccount]
+                    : undefined
+                }
               />
             </Form.Item>
           ) : (
@@ -170,12 +179,18 @@ export const TransactionFormFields = ({
               label={t('transactions.fields.category')}
               rules={[zodRule(requiredUuidSchema)]}
             >
-              <Select
-                showSearch={{ optionFilterProp: 'label' }}
-                options={toReferenceOptions(
-                  categories?.data ?? [],
-                  transaction?.category,
-                )}
+              <ReferenceSelect
+                listQuery={(name) =>
+                  transactionCategoryReferencesQuery({
+                    kind: type === 'INCOME' ? 'INCOME' : 'EXPENSE',
+                    status: 'ACTIVE',
+                    name,
+                  })
+                }
+                detailQuery={transactionCategoryQuery}
+                references={
+                  transaction?.category ? [transaction.category] : undefined
+                }
               />
             </Form.Item>
           )}

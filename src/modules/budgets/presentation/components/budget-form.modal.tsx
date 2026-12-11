@@ -1,14 +1,16 @@
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
-import { Button, Col, Form, Row, Select, Typography } from 'antd';
+import { Button, Col, Form, Row, Typography } from 'antd';
 import { useTranslation } from 'react-i18next';
-import { useTransactionCategories } from '@/modules/transaction-categories/infra/transaction-categories.queries';
-import { toReferenceOptions } from '@/modules/transactions/presentation/components/reference-options';
+import {
+  transactionCategoryQuery,
+  transactionCategoryReferencesQuery,
+} from '@/modules/transaction-categories/infra/transaction-categories.queries';
 import { IconActionButton } from '@/shared/components/icon-action-button';
 import { formatMonthLabel, type MonthRef } from '@/shared/date/month-ref';
 import { useFeedbackModal } from '@/shared/feedback/use-feedback-modal';
 import { FormModal } from '@/shared/forms/form-modal';
+import { ReferenceSelect } from '@/shared/forms/reference-select';
 import { zodRule } from '@/shared/forms/zod-rule';
-import { MAX_PAGE_SIZE } from '@/shared/list/use-list-params';
 import { MoneyInput } from '@/shared/money/money-input';
 import { positiveMoneyInputSchema } from '@/shared/money/money';
 import {
@@ -30,30 +32,13 @@ interface BudgetFormFieldsProps {
 const BudgetFormFields = ({ retained }: BudgetFormFieldsProps) => {
   const { t } = useTranslation();
   const rows = Form.useWatch<CategoryLimitRow[] | undefined>('categoryLimits');
-  const { data: categories } = useTransactionCategories({
-    kind: 'EXPENSE',
-    status: 'ACTIVE',
-    limit: MAX_PAGE_SIZE,
-  });
   const { shape } = budgetCategoryLimitFormSchema;
+  const retainedCategories = retained.map(({ category }) => category);
 
-  const activeOptions = toReferenceOptions(categories?.data ?? []);
-  const options = [
-    ...activeOptions,
-    ...toReferenceOptions(retained.map(({ category }) => category)).filter(
-      ({ value }) => !activeOptions.some((option) => option.value === value),
-    ),
-  ];
-
-  const optionsFor = (index: number) => {
-    const takenElsewhere = new Set(
-      (rows ?? [])
-        .filter((_, rowIndex) => rowIndex !== index)
-        .map((row) => row?.categoryUuid),
+  const takenElsewhere = (index: number) =>
+    (rows ?? []).flatMap((row, rowIndex) =>
+      rowIndex !== index && row?.categoryUuid ? [row.categoryUuid] : [],
     );
-
-    return options.filter(({ value }) => !takenElsewhere.has(value));
-  };
 
   return (
     <>
@@ -93,9 +78,17 @@ const BudgetFormFields = ({ retained }: BudgetFormFieldsProps) => {
                     label={t('budgets.fields.category')}
                     rules={[zodRule(shape.categoryUuid)]}
                   >
-                    <Select
-                      showSearch={{ optionFilterProp: 'label' }}
-                      options={optionsFor(name)}
+                    <ReferenceSelect
+                      listQuery={(search) =>
+                        transactionCategoryReferencesQuery({
+                          kind: 'EXPENSE',
+                          status: 'ACTIVE',
+                          name: search,
+                        })
+                      }
+                      detailQuery={transactionCategoryQuery}
+                      exclude={takenElsewhere(name)}
+                      references={retainedCategories}
                     />
                   </Form.Item>
                 </Col>
