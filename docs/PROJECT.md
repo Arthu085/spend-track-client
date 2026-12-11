@@ -383,10 +383,11 @@ redirects to `/home` instead of showing the forbidden page. `/settings` stays op
 its categories panel needs `READ` on `TRANSACTION_CATEGORY`. Page actions follow the API rule:
 `useCan()` (`authorization/infra/abilities.queries.ts`) returns `can(action, subject)`, which for an
 action other than `READ` also requires `READ` on the subject. Create buttons and actions that post a
-record (contributions, withdrawals, valuations, refunds, invoice payments) need `CREATE`; edit
-buttons, status switches, and state changes (complete, cancel, pause, end, confirm or skip an
-occurrence, cancel a payment, save a budget) need `UPDATE`; delete buttons need `DELETE`. Actions the
-user cannot perform are hidden, and print buttons stay on every page the user can read.
+record (contributions, withdrawals, valuations, refunds, invoice payments, creating or copying a
+month's budget) need `CREATE`; edit buttons, status switches, and state changes (complete, confirm
+pending transactions in bulk, cancel, pause, end, confirm or skip an occurrence, cancel a payment,
+edit a budget) need `UPDATE`; delete buttons need `DELETE`. Actions the user cannot perform are
+hidden, and print buttons stay on every page the user can read.
 
 Some screens also read other modules. `can(action, subject, dependencies)` additionally requires
 `READ` on each dependency, so a form whose selects list another module is hidden instead of opening
@@ -493,7 +494,8 @@ Transaction indicators, each with its own empty state:
   today stay visible but unselected until chosen, and rows that cannot be confirmed are disabled
   with the reason. One effective date (today by default) applies to all rows, each row can override
   it, and a date after today or before the account's opening date blocks the submit. The modal
-  totals the selection by type and says that card charges and investment contributions are not included. Selections over
+  totals the selection by type and says that card charges and investment contributions are not included. Confirming
+  sends `PUT /transactions/bulk-confirmation`, and the button needs `UPDATE` on `TRANSACTION`. Selections over
   200 go out sequentially in chunks of 200 and their results are aggregated. After a partial failure
   the modal lists only the failed rows with their reasons and retries only those. The review stays
   open with that state whatever the background refresh of the list answers.
@@ -720,7 +722,7 @@ operation changes.
 
 ### Budgets
 
-The `budgets` module mirrors the API's monthly budgets (`GET`, `PUT`, and `DELETE
+The `budgets` module mirrors the API's monthly budgets (`GET`, `POST`, `PUT`, and `DELETE
 /budgets/:year/:month`): an optional overall limit and optional limits for expense categories. Budgets
 are guidance only; the API never blocks a transaction above a limit.
 
@@ -734,10 +736,12 @@ are guidance only; the API never blocks a transaction above a limit.
   `DASHBOARD` sees only the month's limits instead (see [Financial abilities](#financial-abilities)).
 - **Edit:** a form modal sets the overall limit (optional when category limits exist) and a list of
   category limits, each category at most once. Only active expense categories can be added; a
-  category already in the month's budget stays selectable after being archived. Saving replaces
-  the whole month with `PUT`.
-- **Copy previous month:** for a month without a budget, prefills the form with the previous
-  month's limits, or says that month has none.
+  category already in the month's budget stays selectable after being archived. Saving a month
+  without a budget creates it with `POST` (needs `CREATE`); saving an existing one replaces the whole
+  month with `PUT` (needs `UPDATE`). When another session created the month's budget first, the API
+  answers `409`: the error is shown, the form closes, and the month reloads so it can be edited.
+- **Copy previous month:** for a month without a budget, prefills the creation form with the
+  previous month's limits, or says that month has none.
 - **Delete:** removes the month's limits after a warning; transactions never change.
 - **Freshness:** budget mutations show the API message and invalidate the budget and dashboard
   queries.

@@ -38,16 +38,19 @@ import { BudgetFormModal } from '../components/budget-form.modal';
 import { BudgetLimitsCard } from '../components/budget-limits.card';
 
 interface BudgetDraft {
+  creating: boolean;
   initialValues: BudgetForm;
   retained: readonly BudgetCategoryLimit[];
 }
 
-const draftOf = (budget: Budget): BudgetDraft => ({
+const draftOf = (budget: Budget, creating: boolean): BudgetDraft => ({
+  creating,
   initialValues: toBudgetForm(budget),
   retained: budget.categoryLimits,
 });
 
 const emptyDraft: BudgetDraft = {
+  creating: true,
   initialValues: { categoryLimits: [] },
   retained: [],
 };
@@ -68,7 +71,8 @@ const BudgetOfMonth = ({
   const queryClient = useQueryClient();
   const { showError, confirmWarning } = useFeedbackModal();
   const can = useCan();
-  const canSave = can('UPDATE', 'BUDGET', budgetFormDependencies);
+  const canCreate = can('CREATE', 'BUDGET', budgetFormDependencies);
+  const canUpdate = can('UPDATE', 'BUDGET', budgetFormDependencies);
   const canReadDashboard = can('READ', 'DASHBOARD');
   const canDelete = can('DELETE', 'BUDGET');
   const budgetQuery = useBudget(month);
@@ -91,7 +95,7 @@ const BudgetOfMonth = ({
       );
 
       if (hasBudget(previous)) {
-        setDraft(draftOf(previous));
+        setDraft(draftOf(previous, true));
       } else {
         message.info(
           t('budgets.copy.empty', {
@@ -132,15 +136,15 @@ const BudgetOfMonth = ({
             current={currentMonth}
             onChange={onMonthChange}
           />
-          {budget && (canSave || canDelete) && (
+          {budget && (configured ? canUpdate || canDelete : canCreate) && (
             <Flex gap="small" wrap>
               {configured ? (
                 <>
-                  {canSave && (
+                  {canUpdate && (
                     <Button
                       type="primary"
                       icon={<EditOutlined />}
-                      onClick={() => setDraft(draftOf(budget))}
+                      onClick={() => setDraft(draftOf(budget, false))}
                     >
                       {t('budgets.actions.edit')}
                     </Button>
@@ -157,22 +161,20 @@ const BudgetOfMonth = ({
                   )}
                 </>
               ) : (
-                canSave && (
-                  <>
-                    <Button type="primary" onClick={() => setDraft(emptyDraft)}>
-                      {t('budgets.actions.create')}
-                    </Button>
-                    <Button
-                      icon={<CopyOutlined />}
-                      loading={copying}
-                      onClick={() => {
-                        copyPreviousMonth().catch(showError);
-                      }}
-                    >
-                      {t('budgets.actions.copyPrevious')}
-                    </Button>
-                  </>
-                )
+                <>
+                  <Button type="primary" onClick={() => setDraft(emptyDraft)}>
+                    {t('budgets.actions.create')}
+                  </Button>
+                  <Button
+                    icon={<CopyOutlined />}
+                    loading={copying}
+                    onClick={() => {
+                      copyPreviousMonth().catch(showError);
+                    }}
+                  >
+                    {t('budgets.actions.copyPrevious')}
+                  </Button>
+                </>
               )}
             </Flex>
           )}
@@ -197,6 +199,7 @@ const BudgetOfMonth = ({
         <BudgetFormModal
           open
           month={month}
+          creating={draft.creating}
           initialValues={draft.initialValues}
           retained={draft.retained}
           onClose={() => setDraft(undefined)}

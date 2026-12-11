@@ -19,7 +19,11 @@ import {
   toBudgetPayload,
 } from '../../domain/budget-form.schemas';
 import type { BudgetCategoryLimit } from '../../domain/budget.schema';
-import { useSaveBudget } from '../../infra/budgets.queries';
+import {
+  isBudgetAlreadyCreated,
+  useCreateBudget,
+  useUpdateBudget,
+} from '../../infra/budgets.queries';
 
 type CategoryLimitRow = Partial<
   NonNullable<BudgetForm['categoryLimits']>[number]
@@ -132,6 +136,7 @@ const BudgetFormFields = ({ retained }: BudgetFormFieldsProps) => {
 interface BudgetFormModalProps {
   open: boolean;
   month: MonthRef;
+  creating: boolean;
   initialValues: BudgetForm;
   retained: readonly BudgetCategoryLimit[];
   onClose: () => void;
@@ -142,18 +147,30 @@ const MODAL_WIDTH = 640;
 export const BudgetFormModal = ({
   open,
   month,
+  creating,
   initialValues,
   retained,
   onClose,
 }: BudgetFormModalProps) => {
   const { t, i18n } = useTranslation();
   const { showError } = useFeedbackModal();
-  const saveMutation = useSaveBudget();
+  const createMutation = useCreateBudget();
+  const updateMutation = useUpdateBudget();
+  const saveMutation = creating ? createMutation : updateMutation;
 
   const submit = (values: BudgetForm) => {
     saveMutation.mutate(
       { month, payload: toBudgetPayload(values) },
-      { onSuccess: onClose, onError: showError },
+      {
+        onSuccess: onClose,
+        onError: (error) => {
+          showError(error);
+
+          if (isBudgetAlreadyCreated(error)) {
+            onClose();
+          }
+        },
+      },
     );
   };
 

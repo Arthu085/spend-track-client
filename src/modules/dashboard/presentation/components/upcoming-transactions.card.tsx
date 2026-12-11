@@ -134,7 +134,7 @@ export const UpcomingTransactionsCard = ({
             <Typography.Text type="secondary">
               {t('dashboard.upcoming.hint')}
             </Typography.Text>
-            {can('CREATE', 'TRANSACTION') && (
+            {canComplete && (
               <Button
                 icon={<CheckOutlined />}
                 onClick={() => {

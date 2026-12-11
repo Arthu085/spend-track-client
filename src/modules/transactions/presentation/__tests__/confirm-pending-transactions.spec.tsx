@@ -12,6 +12,7 @@ import {
 import { dateInputFormat, formatDateOnly } from '@/shared/date/date-only';
 import { formatMoney } from '@/shared/money/money';
 import { buildDashboard } from '@/test/dashboard-fixture';
+import { financialAbilitiesWithout } from '@/test/financial-abilities';
 import { findDialog } from '@/test/find-dialog';
 import { requestBody, stubHttpRoutes } from '@/test/http-stub';
 import type {
@@ -92,7 +93,7 @@ const archived = buildPending({
 });
 
 const pendingPath = 'GET /transactions/pending-confirmations';
-const bulkPath = 'POST /transactions/bulk-confirmation';
+const bulkPath = 'PUT /transactions/bulk-confirmation';
 const money = (amount: string) => formatMoney(amount, i18n.language);
 const typed = (date: string) =>
   dayjs(date).format(dateInputFormat(i18n.language));
@@ -574,6 +575,22 @@ describe('Confirm pending transactions', () => {
         i18n.t('transactions.confirmPending.empty'),
       ),
     ).toBeInTheDocument();
+  });
+
+  it('hides the confirm action without UPDATE on transactions', async () => {
+    renderWithRoutes(AppRoutes.DASHBOARD, {
+      'GET /users/me/abilities': envelope(
+        financialAbilitiesWithout({ action: 'UPDATE', subject: 'TRANSACTION' }),
+      ),
+      'GET /dashboard': dashboardWithUpcoming,
+    });
+
+    expect(await screen.findByText(rent.description)).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', {
+        name: new RegExp(i18n.t('transactions.confirmPending.open')),
+      }),
+    ).not.toBeInTheDocument();
   });
 
   it('shows no confirm action when nothing is upcoming', async () => {
