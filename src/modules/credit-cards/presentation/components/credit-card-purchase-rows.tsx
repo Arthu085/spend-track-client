@@ -10,6 +10,7 @@ import {
   purchaseBatchSizeSchema,
 } from '../../domain/credit-card-form.schemas';
 import { useCreditCards } from '../../infra/credit-cards.queries';
+import { CardStatementImport } from './card-statement-import';
 import { CreditCardPurchaseFields } from './credit-card-purchase-fields';
 
 const FIRST_CARD: ['purchases', number, 'cardUuid'] = [
@@ -56,6 +57,7 @@ export const CreditCardPurchaseRows = () => {
       <Typography.Paragraph type="secondary">
         {t('creditCards.hints.installments')}
       </Typography.Paragraph>
+      <CardStatementImport />
       <Form.List name="purchases" rules={[{ validator: validateBatchSize }]}>
         {(fields, { add, remove }, { errors }) => (
           <Flex vertical gap={16}>

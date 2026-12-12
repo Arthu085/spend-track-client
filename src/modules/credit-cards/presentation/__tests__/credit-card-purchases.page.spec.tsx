@@ -279,6 +279,112 @@ describe('CreditCardPurchasesPage', () => {
     expect(sent('POST /credit-card-purchases/batch')).toHaveLength(0);
   });
 
+  const uploadStatement = (dialog: HTMLElement, content: string) => {
+    const input = dialog.querySelector<HTMLInputElement>('input[type="file"]');
+
+    if (!input) {
+      throw new Error('File input not found');
+    }
+
+    fireEvent.change(input, {
+      target: {
+        files: [
+          new File([content], 'Nubank_2027-01-10.csv', { type: 'text/csv' }),
+        ],
+      },
+    });
+  };
+
+  it('imports the installment purchases of a Nubank statement into the rows', async () => {
+    const { sent } = renderPurchases({
+      'POST /credit-card-purchases/batch': envelope(
+        [shoes, shoes],
+        'Compras registradas',
+      ),
+    });
+
+    const dialog = await openCreateDialog();
+    await chooseOption(
+      dialog,
+      i18n.t('creditCards.fields.category'),
+      groceries.name,
+    );
+    uploadStatement(
+      dialog,
+      [
+        'date,title,amount',
+        '2026-12-10,Sesi Farmacia Fm,"18,99"',
+        '2026-12-10,Ebn*Tiktok Sh - Parcela 1/2,"71,27"',
+        '2026-12-03,Pagamento recebido,"- 1.327,69"',
+        '2026-12-03,Leonardotorquato - Parcela 3/10,"168,00"',
+      ].join('\n'),
+    );
+
+    expect(
+      await within(dialog).findByText(
+        i18n.t('creditCards.statementImport.imported', {
+          count: 2,
+          skipped: 2,
+        }),
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog)
+        .getAllByLabelText(i18n.t('creditCards.fields.description'))
+        .map((input) => (input as HTMLInputElement).value),
+    ).toEqual(['Ebn*Tiktok Sh', 'Leonardotorquato']);
+    save(dialog);
+
+    expect(await screen.findByText('Compras registradas')).toBeInTheDocument();
+    expect(requestBody(sent('POST /credit-card-purchases/batch')[0])).toEqual({
+      purchases: [
+        {
+          cardUuid: visa.uuid,
+          categoryUuid: groceries.uuid,
+          description: 'Ebn*Tiktok Sh',
+          amount: '142.54',
+          purchaseDate: '2026-12-10',
+          installmentCount: 2,
+        },
+        {
+          cardUuid: visa.uuid,
+          categoryUuid: groceries.uuid,
+          description: 'Leonardotorquato',
+          amount: '1680.00',
+          purchaseDate: '2026-10-03',
+          installmentCount: 10,
+        },
+      ],
+    });
+  });
+
+  it('keeps the rows and explains when a file has nothing to import', async () => {
+    renderPurchases();
+
+    const dialog = await openCreateDialog();
+    fillRow(dialog, 0, { description: 'Tênis', amount: '300' });
+    uploadStatement(dialog, 'date,title,amount\n2026-12-10,Farmacia,"18,99"');
+
+    expect(
+      await within(dialog).findByText(
+        i18n.t('creditCards.statementImport.nothingToImport'),
+      ),
+    ).toBeInTheDocument();
+
+    uploadStatement(dialog, 'Data;Valor\n10/12/2026;18,99');
+
+    expect(
+      await within(dialog).findByText(
+        i18n.t('creditCards.statementImport.invalidFile'),
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getAllByLabelText(
+        i18n.t('creditCards.fields.description'),
+      ),
+    ).toHaveLength(1);
+  });
+
   it('edits only the description, category, and notes', async () => {
     const { sent } = renderPurchases({
       [`PATCH /credit-card-purchases/${shoes.uuid}`]: envelope(
