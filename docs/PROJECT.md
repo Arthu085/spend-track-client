@@ -636,7 +636,9 @@ purchases are not transactions: they never change an account balance until an in
   overdue, or paid). Invoices have no column sorting: the API computes them from the ledger in
   memory. The invoice detail modal shows the totals (including credit from the previous
   invoice and credit carried to the next), the charges with their installment number, refunds, and
-  payments. **Pay invoice** asks for an active account (the default one first), the amount (the
+  payments. The API returns every entry at once, so each of these tables pages on the client, ten
+  rows per page with the total count; pagination is hidden when a table fits one page, and each
+  invoice opens on the first page. **Pay invoice** asks for an active account (the default one first), the amount (the
   amount due by default; partial payments are allowed, and the API rejects more than the amount
   due), and the date. A payment can be canceled after confirmation; it stays listed as canceled.
 - **Historical invoice payments:** **Record historical payment** is a separate invoice action for a
