@@ -7,7 +7,7 @@ import {
   transactionStateSchema,
 } from '@/modules/transactions/domain/transaction.schema';
 import { recordStatusSchema } from '@/shared/domain/record-status.schema';
-import { moneySchema } from '@/shared/money/money';
+import { isPositiveMoney, moneySchema } from '@/shared/money/money';
 
 export const recurrenceTypeSchema = z.enum([
   'INCOME',
@@ -105,3 +105,28 @@ export const isContributionRecurrence = ({ type }: Pick<Recurrence, 'type'>) =>
 
 export const isRecurrenceEnded = ({ state }: Pick<Recurrence, 'state'>) =>
   state === 'ENDED';
+
+const byNextOccurrence = (
+  { nextOccurrenceDate: first }: Pick<Recurrence, 'nextOccurrenceDate'>,
+  { nextOccurrenceDate: second }: Pick<Recurrence, 'nextOccurrenceDate'>,
+) => {
+  if (first === null || second === null) {
+    return Number(first === null) - Number(second === null);
+  }
+
+  return first.localeCompare(second);
+};
+
+export const recurringContributionAmount = (
+  recurrences: readonly Recurrence[],
+  investmentUuid: string,
+): string | undefined =>
+  recurrences
+    .filter(
+      (recurrence) =>
+        isContributionRecurrence(recurrence) &&
+        recurrence.state === 'ACTIVE' &&
+        recurrence.investment?.uuid === investmentUuid &&
+        isPositiveMoney(recurrence.amount),
+    )
+    .sort(byNextOccurrence)[0]?.amount;

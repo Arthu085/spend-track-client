@@ -11,6 +11,8 @@ import { dashboardKey } from '@/modules/dashboard/infra/dashboard.queries';
 import { investmentsKey } from '@/modules/investments/infra/investments.keys';
 import { transactionsKey } from '@/modules/transactions/infra/transactions.keys';
 import { useApiSuccessMessage } from '@/shared/feedback/use-api-success-message';
+import { MAX_PAGE_SIZE } from '@/shared/list/use-list-params';
+import { recurringContributionAmount } from '../domain/recurrence.schema';
 import {
   acceptAdditionalContribution,
   cancelRecurrenceOccurrence,
@@ -32,6 +34,26 @@ export const useRecurrences = (params: RecurrenceListParams = {}) =>
     queryKey: [...recurrencesKey, 'list', params],
     queryFn: () => fetchRecurrences(params),
     placeholderData: keepPreviousData,
+  });
+
+const activeContributionsParams: RecurrenceListParams = {
+  type: 'INVESTMENT_CONTRIBUTION',
+  state: 'ACTIVE',
+  limit: MAX_PAGE_SIZE,
+};
+
+export const useRecurringContributionAmount = (
+  investmentUuid: string | undefined,
+  { enabled = true }: { enabled?: boolean } = {},
+) =>
+  useQuery({
+    queryKey: [...recurrencesKey, 'list', activeContributionsParams],
+    queryFn: () => fetchRecurrences(activeContributionsParams),
+    enabled: enabled && investmentUuid !== undefined,
+    select: ({ data }) =>
+      investmentUuid === undefined
+        ? undefined
+        : recurringContributionAmount(data, investmentUuid),
   });
 
 export const useRecurrenceOccurrences = (
