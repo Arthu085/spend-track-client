@@ -330,7 +330,8 @@
     },
     "validation": {
       "billingDay": "Enter a day between 1 and 31.",
-      "installments": "Enter between 1 and 48 installments."
+      "installments": "Enter between 1 and 48 installments.",
+      "batchSize": "Record at most {{max}} purchases at a time."
     },
     "actions": {
       "toggleStatus": "Activate or archive {{name}}",
@@ -344,7 +345,9 @@
       "refund": "Refund {{description}}",
       "deletePurchase": "Delete {{description}}",
       "deleteRefund": "Delete refund of {{date}}",
-      "cancelSettlement": "Cancel historical payment of {{amount}}"
+      "cancelSettlement": "Cancel historical payment of {{amount}}",
+      "addPurchaseRow": "Add purchase",
+      "removePurchaseRow": "Remove purchase {{number}}"
     },
     "delete": {
       "title": "Delete credit card",
@@ -397,7 +400,8 @@
       "title": "Card purchases",
       "empty": "No card purchases found.",
       "create": {
-        "title": "New purchase"
+        "title": "New purchase",
+        "row": "Purchase {{number}}"
       },
       "edit": {
         "title": "Edit purchase"

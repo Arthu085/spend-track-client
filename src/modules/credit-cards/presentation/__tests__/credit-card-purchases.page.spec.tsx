@@ -131,11 +131,7 @@ describe('CreditCardPurchasesPage', () => {
     ]);
   });
 
-  it('records a purchase in installments on the default card', async () => {
-    const { sent } = renderPurchases({
-      'POST /credit-card-purchases': envelope(shoes, 'Compra registrada'),
-    });
-
+  const openCreateDialog = async () => {
     await findRow(shoes.uuid);
     fireEvent.click(
       screen.getByRole('button', {
@@ -146,14 +142,39 @@ describe('CreditCardPurchasesPage', () => {
     await waitFor(() => {
       expect(within(dialog).getByTitle(visa.name)).toBeInTheDocument();
     });
+
+    return dialog;
+  };
+
+  const fillRow = (
+    dialog: HTMLElement,
+    index: number,
+    values: { description: string; amount: string },
+  ) => {
     fireEvent.change(
-      within(dialog).getByLabelText(i18n.t('creditCards.fields.description')),
-      { target: { value: 'Tênis' } },
+      within(dialog).getAllByLabelText(
+        i18n.t('creditCards.fields.description'),
+      )[index],
+      { target: { value: values.description } },
     );
     fireEvent.change(
-      within(dialog).getByLabelText(i18n.t('creditCards.fields.amount')),
-      { target: { value: '300' } },
+      within(dialog).getAllByLabelText(i18n.t('creditCards.fields.amount'))[
+        index
+      ],
+      { target: { value: values.amount } },
     );
+  };
+
+  it('records a purchase in installments on the default card', async () => {
+    const { sent } = renderPurchases({
+      'POST /credit-card-purchases/batch': envelope(
+        [shoes],
+        'Compra registrada',
+      ),
+    });
+
+    const dialog = await openCreateDialog();
+    fillRow(dialog, 0, { description: 'Tênis', amount: '300' });
     fireEvent.change(
       within(dialog).getByLabelText(
         i18n.t('creditCards.fields.installmentCount'),
@@ -168,14 +189,94 @@ describe('CreditCardPurchasesPage', () => {
     save(dialog);
 
     expect(await screen.findByText('Compra registrada')).toBeInTheDocument();
-    expect(requestBody(sent('POST /credit-card-purchases')[0])).toEqual({
-      cardUuid: visa.uuid,
-      categoryUuid: groceries.uuid,
-      description: 'Tênis',
-      amount: expect.stringMatching(/^300(\.00?)?$/) as unknown,
-      purchaseDate: '2026-10-29',
-      installmentCount: 3,
+    expect(requestBody(sent('POST /credit-card-purchases/batch')[0])).toEqual({
+      purchases: [
+        {
+          cardUuid: visa.uuid,
+          categoryUuid: groceries.uuid,
+          description: 'Tênis',
+          amount: expect.stringMatching(/^300(\.00?)?$/) as unknown,
+          purchaseDate: '2026-10-29',
+          installmentCount: 3,
+        },
+      ],
     });
+  });
+
+  it('records several purchases at once, each new row starting from the previous card and category', async () => {
+    const { sent } = renderPurchases({
+      'POST /credit-card-purchases/batch': envelope(
+        [shoes, shoes],
+        'Compras registradas',
+      ),
+    });
+
+    const dialog = await openCreateDialog();
+    const removeRow = (number: number) =>
+      within(dialog).getByRole('button', {
+        name: i18n.t('creditCards.actions.removePurchaseRow', { number }),
+      });
+    expect(removeRow(1)).toBeDisabled();
+    await chooseOption(
+      dialog,
+      i18n.t('creditCards.fields.category'),
+      groceries.name,
+    );
+    fillRow(dialog, 0, { description: 'Tênis', amount: '300' });
+
+    const addRow = within(dialog).getByRole('button', {
+      name: new RegExp(i18n.t('creditCards.actions.addPurchaseRow')),
+    });
+    fireEvent.click(addRow);
+    fireEvent.click(addRow);
+    await waitFor(() => {
+      expect(within(dialog).getAllByTitle(groceries.name)).toHaveLength(3);
+    });
+    expect(within(dialog).getAllByTitle(visa.name)).toHaveLength(3);
+    fireEvent.click(removeRow(3));
+    await waitFor(() => {
+      expect(within(dialog).getAllByTitle(visa.name)).toHaveLength(2);
+    });
+    fillRow(dialog, 1, { description: 'Mochila', amount: '120' });
+    save(dialog);
+
+    expect(await screen.findByText('Compras registradas')).toBeInTheDocument();
+    expect(
+      requestBody(sent('POST /credit-card-purchases/batch')[0]),
+    ).toMatchObject({
+      purchases: [
+        {
+          cardUuid: visa.uuid,
+          categoryUuid: groceries.uuid,
+          description: 'Tênis',
+          installmentCount: 1,
+        },
+        {
+          cardUuid: visa.uuid,
+          categoryUuid: groceries.uuid,
+          description: 'Mochila',
+          purchaseDate: '2026-10-29',
+          installmentCount: 1,
+        },
+      ],
+    });
+  });
+
+  it('keeps every row in the form when one of them is invalid', async () => {
+    const { sent } = renderPurchases();
+
+    const dialog = await openCreateDialog();
+    fireEvent.click(
+      within(dialog).getByRole('button', {
+        name: new RegExp(i18n.t('creditCards.actions.addPurchaseRow')),
+      }),
+    );
+    save(dialog);
+
+    expect(
+      await within(dialog).findAllByText(i18n.t('validation.required')),
+    ).not.toHaveLength(0);
+    expect(sent('POST /credit-card-purchases/batch')).toHaveLength(0);
   });
 
   it('edits only the description, category, and notes', async () => {

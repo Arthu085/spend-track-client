@@ -650,9 +650,13 @@ purchases are not transactions: they never change an account balance until an in
   the month in the URL like the transactions page, filtered by card, category, and description.
   The date, description, card, category, and amount columns support optional server sorting
   (`purchaseDate`, `description`, `card`, `category`, `amount`); card and category sort by name.
-  Each row expands to its installments (date, invoice month, amount) and refunds. The form creates
-  a purchase on an active card (the default one first) with an expense category, amount, date, and
-  1–48 installments; the API splits the amount and puts each installment on a consecutive invoice.
+  Each row expands to its installments (date, invoice month, amount) and refunds. The create form
+  holds a list of purchases, each on an active card with an expense category, amount, date, 1–48
+  installments, and optional notes. The first one starts on the default card; each added one
+  starts with the card and category of the last one, and every row can change them or be removed
+  while more than one is left. Rows are validated one by one, and saving sends them all to
+  `POST /credit-card-purchases/batch` (at most 100), which records all or none of them. The API
+  splits each amount and puts each installment on a consecutive invoice.
   Editing changes only the description, category, and notes, as the API enforces. Delete is offered
   only while the API marks the purchase `deletable`; refund is offered while something is still
   refundable and defaults to the refundable amount and today's date. A refund on an already paid
