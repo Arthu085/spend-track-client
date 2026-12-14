@@ -25,6 +25,7 @@ import {
   cancelCreditCardPayment,
   createCreditCard,
   createCreditCardPurchase,
+  createCreditCardPurchaseBatch,
   createCreditCardRefund,
   fetchCreditCardInvoice,
   fetchCreditCardInvoices,
@@ -601,6 +602,50 @@ describe('real backend finance contracts', () => {
 
     await login(backend.user);
     await updateAccountStatus({ uuid: checking.data.uuid, status: 'INACTIVE' });
+  });
+
+  it('records a batch of card purchases together or not at all', async () => {
+    const expenseCategory = (
+      await fetchTransactionCategories({ kind: 'EXPENSE', limit: 1 })
+    ).data[0];
+    const card = await createCreditCard({
+      name: 'Contract batch card',
+      creditLimit: '5000.00',
+      closingDay: 3,
+      dueDay: 10,
+      isDefault: false,
+    });
+    const purchase = {
+      cardUuid: card.data.uuid,
+      categoryUuid: expenseCategory.uuid,
+      description: 'Contract batch',
+      amount: '1680.00',
+      purchaseDate: '2031-10-03',
+      installmentCount: 10,
+    };
+
+    await expectStatus(
+      createCreditCardPurchaseBatch({
+        purchases: [purchase, { ...purchase, categoryUuid: card.data.uuid }],
+      }),
+      404,
+    );
+
+    const created = await createCreditCardPurchaseBatch({
+      purchases: [
+        purchase,
+        { ...purchase, amount: '10.00', installmentCount: 1 },
+      ],
+    });
+
+    expect(created.data.map(({ amount }) => amount)).toEqual([
+      '1680.00',
+      '10.00',
+    ]);
+    expect(created.data[0].installments[2].invoice.dueDate).toBe('2032-01-10');
+    expect(
+      (await fetchCreditCardPurchases({ cardUuid: card.data.uuid })).meta.total,
+    ).toBe(2);
   });
 
   it('asks what to do with planned card charges when archiving a card', async () => {

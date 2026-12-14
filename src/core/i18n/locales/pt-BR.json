@@ -330,7 +330,8 @@
     },
     "validation": {
       "billingDay": "Informe um dia entre 1 e 31.",
-      "installments": "Informe entre 1 e 48 parcelas."
+      "installments": "Informe entre 1 e 48 parcelas.",
+      "batchSize": "Registre no máximo {{max}} compras por vez."
     },
     "actions": {
       "toggleStatus": "Ativar ou arquivar {{name}}",
@@ -344,7 +345,9 @@
       "refund": "Estornar {{description}}",
       "deletePurchase": "Excluir {{description}}",
       "deleteRefund": "Excluir estorno de {{date}}",
-      "cancelSettlement": "Cancelar pagamento histórico de {{amount}}"
+      "cancelSettlement": "Cancelar pagamento histórico de {{amount}}",
+      "addPurchaseRow": "Adicionar compra",
+      "removePurchaseRow": "Remover compra {{number}}"
     },
     "delete": {
       "title": "Excluir cartão",
@@ -397,7 +400,8 @@
       "title": "Compras no cartão",
       "empty": "Nenhuma compra no cartão encontrada.",
       "create": {
-        "title": "Nova compra"
+        "title": "Nova compra",
+        "row": "Compra {{number}}"
       },
       "edit": {
         "title": "Editar compra"
@@ -422,6 +426,15 @@
     "report": {
       "title": "Relatório de cartões de crédito",
       "includeInactive": "Imprimir cartões arquivados"
+    },
+    "statementImport": {
+      "action": "Importar CSV da fatura",
+      "bank": "Banco",
+      "hint": "Só as compras parceladas são importadas, com o cartão e a categoria da primeira compra.",
+      "invalidFile": "Não foi possível ler o arquivo. Envie o CSV da fatura exportado pelo banco selecionado ({{bank}}).",
+      "nothingToImport": "Nenhuma compra parcelada encontrada no arquivo.",
+      "imported_one": "{{count}} compra parcelada importada ({{skipped}} linhas ignoradas). Revise antes de salvar.",
+      "imported_other": "{{count}} compras parceladas importadas ({{skipped}} linhas ignoradas). Revise antes de salvar."
     }
   },
   "transactions": {

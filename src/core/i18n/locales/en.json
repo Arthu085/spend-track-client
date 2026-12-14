@@ -330,7 +330,8 @@
     },
     "validation": {
       "billingDay": "Enter a day between 1 and 31.",
-      "installments": "Enter between 1 and 48 installments."
+      "installments": "Enter between 1 and 48 installments.",
+      "batchSize": "Record at most {{max}} purchases at a time."
     },
     "actions": {
       "toggleStatus": "Activate or archive {{name}}",
@@ -344,7 +345,9 @@
       "refund": "Refund {{description}}",
       "deletePurchase": "Delete {{description}}",
       "deleteRefund": "Delete refund of {{date}}",
-      "cancelSettlement": "Cancel historical payment of {{amount}}"
+      "cancelSettlement": "Cancel historical payment of {{amount}}",
+      "addPurchaseRow": "Add purchase",
+      "removePurchaseRow": "Remove purchase {{number}}"
     },
     "delete": {
       "title": "Delete credit card",
@@ -397,7 +400,8 @@
       "title": "Card purchases",
       "empty": "No card purchases found.",
       "create": {
-        "title": "New purchase"
+        "title": "New purchase",
+        "row": "Purchase {{number}}"
       },
       "edit": {
         "title": "Edit purchase"
@@ -422,6 +426,15 @@
     "report": {
       "title": "Credit card report",
       "includeInactive": "Print archived cards"
+    },
+    "statementImport": {
+      "action": "Import statement CSV",
+      "bank": "Bank",
+      "hint": "Only installment purchases are imported, with the card and category of the first purchase.",
+      "invalidFile": "The file could not be read. Upload the statement CSV exported by the selected bank ({{bank}}).",
+      "nothingToImport": "No installment purchase was found in the file.",
+      "imported_one": "{{count}} installment purchase imported ({{skipped}} rows skipped). Review it before saving.",
+      "imported_other": "{{count}} installment purchases imported ({{skipped}} rows skipped). Review them before saving."
     }
   },
   "transactions": {

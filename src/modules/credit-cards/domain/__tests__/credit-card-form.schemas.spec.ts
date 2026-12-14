@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { buildCreditCardPurchase } from '@/test/credit-card-fixture';
 import {
   creditCardFormSchema,
+  creditCardPurchaseBatchFormSchema,
   creditCardPurchaseFormSchema,
+  PURCHASE_BATCH_MAX_ITEMS,
+  toCreateCreditCardPurchaseBatchPayload,
   toCreateCreditCardPurchasePayload,
   toCreditCardPaymentPayload,
   toCreditCardRefundPayload,
@@ -72,6 +75,42 @@ describe('credit card form schemas', () => {
         paidOn: dayjs('2026-11-12'),
       }),
     ).toEqual({ accountUuid: 'bank', amount: '10', paidOn: '2026-11-12' });
+  });
+
+  it('accepts a batch of 1 to 100 valid purchases and maps each one', () => {
+    const purchase = {
+      cardUuid: 'card',
+      categoryUuid: 'category',
+      description: 'Tênis',
+      amount: '300.00',
+      purchaseDate: dayjs('2026-10-29'),
+      installmentCount: 1,
+    };
+    const batchOf = (count: number) => ({
+      purchases: Array.from({ length: count }, () => purchase),
+    });
+
+    expect(
+      creditCardPurchaseBatchFormSchema.safeParse(batchOf(0)).success,
+    ).toBe(false);
+    expect(
+      creditCardPurchaseBatchFormSchema.safeParse(
+        batchOf(PURCHASE_BATCH_MAX_ITEMS + 1),
+      ).success,
+    ).toBe(false);
+    expect(
+      creditCardPurchaseBatchFormSchema.safeParse({
+        purchases: [purchase, { ...purchase, amount: '0' }],
+      }).success,
+    ).toBe(false);
+    expect(
+      toCreateCreditCardPurchaseBatchPayload(
+        creditCardPurchaseBatchFormSchema.parse(batchOf(2)),
+      ).purchases,
+    ).toEqual([
+      expect.objectContaining({ purchaseDate: '2026-10-29' }),
+      expect.objectContaining({ purchaseDate: '2026-10-29' }),
+    ]);
   });
 
   it('sends the category of an edited purchase only when it changed', () => {

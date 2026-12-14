@@ -14,7 +14,7 @@ import { MAX_PAGE_SIZE } from '@/shared/list/use-list-params';
 import {
   cancelCreditCardPayment,
   createCreditCard,
-  createCreditCardPurchase,
+  createCreditCardPurchaseBatch,
   createCreditCardRefund,
   type CreditCardInvoiceListParams,
   type CreditCardListParams,
@@ -132,8 +132,8 @@ export const useRecordHistoricalSettlement = () =>
 export const useCancelCreditCardPayment = () =>
   useCreditCardMutation(cancelCreditCardPayment);
 
-export const useCreateCreditCardPurchase = () =>
-  useCreditCardMutation(createCreditCardPurchase);
+export const useCreateCreditCardPurchaseBatch = () =>
+  useCreditCardMutation(createCreditCardPurchaseBatch);
 
 export const useUpdateCreditCardPurchase = () =>
   useCreditCardMutation(updateCreditCardPurchase);
