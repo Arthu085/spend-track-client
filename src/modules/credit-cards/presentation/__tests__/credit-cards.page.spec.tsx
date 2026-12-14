@@ -356,6 +356,76 @@ describe('CreditCardsPage', () => {
     ).toHaveTextContent(money('200.00'));
   });
 
+  it('paginates invoice entries and opens another invoice on its first page', async () => {
+    const charges = (prefix: string) =>
+      Array.from({ length: 12 }, (_, index) => ({
+        ...invoiceDetail.chargeEntries[0],
+        purchaseUuid: `9d805f46-9999-4c3e-9f1a-${String(index).padStart(12, '0')}`,
+        description: `${prefix} ${index + 1}`,
+        installmentNumber: 1,
+        installmentCount: 1,
+      }));
+    const december = buildCreditCardInvoice({
+      uuid: '8c7f4e35-dddd-4c3e-9f1a-1a2b3c4d5e6f',
+      referenceMonth: '2026-12-01',
+      closingDate: '2026-12-05',
+      dueDate: '2026-12-12',
+    });
+    renderWithRoutes(creditCardInvoicesPath(visa.uuid), {
+      [`GET /credit-cards/${visa.uuid}/invoices`]: listPage([
+        december,
+        invoice,
+      ]),
+      [`GET /credit-card-invoices/${invoice.uuid}`]: envelope({
+        ...invoiceDetail,
+        chargeEntries: charges('November'),
+      }),
+      [`GET /credit-card-invoices/${december.uuid}`]: envelope(
+        buildCreditCardInvoiceDetail({
+          ...december,
+          chargeEntries: charges('December'),
+        }),
+      ),
+    });
+    const viewInvoice = async (uuid: string, month: number) => {
+      fireEvent.click(
+        within(await findRow(uuid)).getByRole('button', {
+          name: i18n.t('creditCards.actions.viewInvoice', {
+            month: formatMonthLabel({ year: 2026, month }, i18n.language),
+          }),
+        }),
+      );
+      return findDialog(i18n.t('creditCards.invoice.payments'));
+    };
+
+    const dialog = await viewInvoice(invoice.uuid, 11);
+
+    expect(within(dialog).getByText('November 10')).toBeInTheDocument();
+    expect(within(dialog).queryByText('November 11')).not.toBeInTheDocument();
+    expect(
+      within(dialog).getByText(i18n.t('list.total', { count: 12 })),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).queryByText(i18n.t('list.total', { count: 1 })),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByTitle('2'));
+
+    expect(await within(dialog).findByText('November 11')).toBeInTheDocument();
+    expect(within(dialog).queryByText('November 1')).not.toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByText(i18n.t('common.close')));
+
+    const nextDialog = await viewInvoice(december.uuid, 12);
+
+    expect(
+      await within(nextDialog).findByText('December 1'),
+    ).toBeInTheDocument();
+    expect(
+      within(nextDialog).queryByText('December 11'),
+    ).not.toBeInTheDocument();
+  });
+
   it('hides invoice payments without READ on accounts', async () => {
     const { sent } = renderWithRoutes(creditCardInvoicesPath(visa.uuid), {
       'GET /users/me/abilities': envelope(financialAbilitiesWithout('ACCOUNT')),
