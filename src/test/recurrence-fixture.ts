@@ -1,3 +1,4 @@
+import type { Investment } from '@/modules/investments/domain/investment.schema';
 import type {
   Recurrence,
   RecurrenceOccurrence,
@@ -56,3 +57,23 @@ export const buildRecurrenceOccurrence = (
   invoiceMonth: '2026-12-01',
   ...overrides,
 });
+
+export const buildContributionRecurrence = (
+  { uuid, name, type, typeLabel }: Investment,
+  overrides: Partial<Recurrence> = {},
+): Recurrence =>
+  buildRecurrence({
+    type: 'INVESTMENT_CONTRIBUTION',
+    typeLabel: 'Aporte em investimento',
+    description: `Aporte ${name}`,
+    amount: '300.00',
+    account: {
+      uuid: '1b0f7d6e-1111-4c3e-9f1a-1a2b3c4d5e6f',
+      name: 'Nubank',
+      status: 'ACTIVE',
+    },
+    creditCard: null,
+    category: null,
+    investment: { uuid, name, type, typeLabel, status: 'ACTIVE' },
+    ...overrides,
+  });

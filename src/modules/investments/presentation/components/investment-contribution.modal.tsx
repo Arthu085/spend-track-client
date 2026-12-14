@@ -45,6 +45,20 @@ const InvestmentSelect = ({ preselected }: InvestmentSelectProps) => {
   );
 };
 
+const ContributionFields = ({ preselected }: InvestmentSelectProps) => {
+  const investmentUuid = Form.useWatch<string | undefined>('investmentUuid');
+
+  return (
+    <>
+      <InvestmentSelect preselected={preselected} />
+      <InvestmentMovementFields
+        type="CONTRIBUTION"
+        investmentUuid={investmentUuid}
+      />
+    </>
+  );
+};
+
 interface InvestmentContributionModalProps {
   open: boolean;
   investment?: ContributionInvestment;
@@ -88,8 +102,7 @@ export const InvestmentContributionModal = ({
       <Typography.Paragraph type="secondary">
         {t('investments.contribution.hint')}
       </Typography.Paragraph>
-      <InvestmentSelect preselected={investment} />
-      <InvestmentMovementFields type="CONTRIBUTION" />
+      <ContributionFields preselected={investment} />
     </FormModal>
   );
 };

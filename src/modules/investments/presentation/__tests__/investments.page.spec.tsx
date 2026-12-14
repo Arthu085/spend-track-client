@@ -15,12 +15,14 @@ import {
 import { formatMoney } from '@/shared/money/money';
 import { financialAbilitiesWithout } from '@/test/financial-abilities';
 import { findDialog } from '@/test/find-dialog';
+import { MAX_PAGE_SIZE } from '@/shared/list/use-list-params';
 import { requestBody } from '@/test/http-stub';
 import {
   columnHeader,
   expectHeaderSortCycle,
   expectSortableHeaders,
 } from '@/test/list-sorting';
+import { buildContributionRecurrence } from '@/test/recurrence-fixture';
 import { buildInvestment, buildInvestmentMovement } from './investment-fixture';
 
 const trip = buildInvestment();
@@ -41,10 +43,11 @@ const money = (amount: string) => formatMoney(amount, i18n.language);
 const renderInvestments = (routes: StubRoutes = {}) =>
   renderWithRoutes(AppRoutes.INVESTMENTS, {
     'GET /investments': listPage([trip, reserve]),
+    'GET /recurrences': listPage([]),
     ...routes,
   });
 
-type RowAction = 'contribute' | 'valuate' | 'delete';
+type RowAction = 'contribute' | 'withdraw' | 'valuate' | 'delete';
 
 const clickAction = async (action: RowAction) => {
   const row = await findRow(trip.uuid);
@@ -312,6 +315,96 @@ describe('InvestmentsPage', () => {
       amount: '500',
       date: '2026-10-29',
       state: 'COMPLETED',
+    });
+  });
+
+  describe('recurring contribution amount', () => {
+    const contributionDialog = () =>
+      findDialog(
+        i18n.t('investments.movement.title.CONTRIBUTION', { name: trip.name }),
+      );
+    const amountInput = (dialog: HTMLElement) =>
+      within(dialog).getByLabelText(i18n.t('investments.fields.amount'));
+    const recurrences = listPage([
+      buildContributionRecurrence(reserve, {
+        uuid: 'a1a1a1a1-1111-4c3e-9f1a-1a2b3c4d5e6f',
+        amount: '900.00',
+        nextOccurrenceDate: '2026-11-01',
+      }),
+      buildContributionRecurrence(trip, {
+        uuid: 'b2b2b2b2-2222-4c3e-9f1a-1a2b3c4d5e6f',
+        amount: '400.00',
+        nextOccurrenceDate: '2026-12-05',
+      }),
+      buildContributionRecurrence(trip, {
+        uuid: 'c3c3c3c3-3333-4c3e-9f1a-1a2b3c4d5e6f',
+        amount: '300.00',
+        nextOccurrenceDate: '2026-11-05',
+      }),
+    ]);
+
+    it('prefills the amount of the recurrence with the nearest next occurrence and keeps it editable', async () => {
+      const path = `POST /investments/${trip.uuid}/movements`;
+      const { sent } = renderInvestments({
+        'GET /recurrences': recurrences,
+        [path]: envelope(buildInvestmentMovement(), 'Aporte registrado'),
+      });
+
+      await clickAction('contribute');
+      const dialog = await contributionDialog();
+
+      await waitFor(() => {
+        expect(amountInput(dialog)).toHaveValue('300.00');
+      });
+      expect(sent('GET /recurrences')[0].params).toEqual({
+        type: 'INVESTMENT_CONTRIBUTION',
+        state: 'ACTIVE',
+        limit: MAX_PAGE_SIZE,
+      });
+      await waitFor(() => {
+        expect(within(dialog).getByTitle(nubank.name)).toBeInTheDocument();
+      });
+
+      fireEvent.change(amountInput(dialog), { target: { value: '450' } });
+      save(dialog);
+
+      await waitFor(() => {
+        expect(sent(path)).toHaveLength(1);
+      });
+      expect(requestBody(sent(path)[0])).toMatchObject({ amount: '450' });
+    });
+
+    it('does not prefill withdrawals', async () => {
+      const { sent } = renderInvestments({ 'GET /recurrences': recurrences });
+
+      await clickAction('withdraw');
+      const dialog = await findDialog(
+        i18n.t('investments.movement.title.WITHDRAWAL', { name: trip.name }),
+      );
+      await waitFor(() => {
+        expect(within(dialog).getByTitle(nubank.name)).toBeInTheDocument();
+      });
+
+      expect(amountInput(dialog)).toHaveValue('');
+      expect(sent('GET /recurrences')).toHaveLength(0);
+    });
+
+    it('does not look for recurrences without READ on recurrences', async () => {
+      const { sent } = renderInvestments({
+        'GET /users/me/abilities': envelope(
+          financialAbilitiesWithout('RECURRENCE'),
+        ),
+        'GET /recurrences': recurrences,
+      });
+
+      await clickAction('contribute');
+      const dialog = await contributionDialog();
+      await waitFor(() => {
+        expect(within(dialog).getByTitle(nubank.name)).toBeInTheDocument();
+      });
+
+      expect(amountInput(dialog)).toHaveValue('');
+      expect(sent('GET /recurrences')).toHaveLength(0);
     });
   });
 

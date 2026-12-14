@@ -6,6 +6,8 @@ import {
   accountReferencesQuery,
   useAccounts,
 } from '@/modules/accounts/infra/accounts.queries';
+import { useCan } from '@/modules/authorization/infra/abilities.queries';
+import { useRecurringContributionAmount } from '@/modules/recurrences/infra/recurrences.queries';
 import { creatableTransactionStateSchema } from '@/modules/transactions/domain/transaction-form.schemas';
 import { dateInputFormat } from '@/shared/date/date-only';
 import { ReferenceSelect } from '@/shared/forms/reference-select';
@@ -20,13 +22,20 @@ import type { TransferMovementType } from '../../domain/investment.schema';
 
 interface InvestmentMovementFieldsProps {
   type: TransferMovementType;
+  investmentUuid?: string;
 }
 
 export const InvestmentMovementFields = ({
   type,
+  investmentUuid,
 }: InvestmentMovementFieldsProps) => {
   const { t, i18n } = useTranslation();
   const form = Form.useFormInstance<InvestmentMovementForm>();
+  const can = useCan();
+  const { data: recurringAmount } = useRecurringContributionAmount(
+    type === 'CONTRIBUTION' ? investmentUuid : undefined,
+    { enabled: can('READ', 'RECURRENCE') },
+  );
   const { data: accounts } = useAccounts({
     status: 'ACTIVE',
     limit: MAX_PAGE_SIZE,
@@ -41,6 +50,12 @@ export const InvestmentMovementFields = ({
       form.setFieldValue('accountUuid', defaultAccountUuid);
     }
   }, [form, defaultAccountUuid]);
+
+  useEffect(() => {
+    if (!form.isFieldTouched('amount')) {
+      form.setFields([{ name: 'amount', value: recurringAmount }]);
+    }
+  }, [form, recurringAmount]);
 
   return (
     <>

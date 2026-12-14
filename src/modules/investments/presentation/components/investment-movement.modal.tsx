@@ -78,7 +78,10 @@ export const InvestmentMovementModal = ({
       <Typography.Paragraph type="secondary">
         {t(`investments.movement.hint.${type}`)}
       </Typography.Paragraph>
-      <InvestmentMovementFields type={type} />
+      <InvestmentMovementFields
+        type={type}
+        investmentUuid={target?.investment.uuid}
+      />
     </FormModal>
   );
 };

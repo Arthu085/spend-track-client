@@ -406,6 +406,7 @@ a module the user cannot read is not sent.
 | Recurrence form card charges and investment contributions                        | `CREDIT_CARD`, `INVESTMENT`       | The card target or the contribution type is not offered, and `GET /credit-cards` is not sent     |
 | Investment contribution and withdrawal (also from the dashboard)                 | `ACCOUNT`                         | Hidden; valuation stays                                                                          |
 | Investments "Recurring contributions" link                                       | `RECURRENCE`                      | Hidden                                                                                           |
+| Investment contribution amount prefill (also from the dashboard)                 | `RECURRENCE`                      | `GET /recurrences` is not sent and the amount starts empty                                       |
 | Budget form (create, edit, copy)                                                 | `TRANSACTION_CATEGORY`            | Hidden; deletion stays                                                                           |
 | Budgets page figures                                                             | `DASHBOARD`                       | `GET /dashboard` is not sent; a card lists the overall and category limits without spent amounts |
 | Dashboard links (attention strip, card footers, view all, manage, add account)   | The linked page's subject         | The link is hidden; the attention message stays                                                  |
@@ -768,13 +769,18 @@ API derives from its movements: contributions minus withdrawals plus valuation a
   account (the default account preselected), amount, date (today by default), and state (completed
   by default, or planned). A contribution moves money from the account into the investment and a
   withdrawal moves it back; neither is income or an expense, and the API refuses a withdrawal larger
-  than the current value.
+  than the current value. A contribution to an investment with an active contribution recurrence
+  prefills the amount with that recurrence's recorded amount (the one with the nearest next
+  occurrence when there are several), which stays editable and never replaces an amount the user
+  typed. Withdrawals are never prefilled, and without `READ` on `RECURRENCE` the recurrences are not
+  requested and nothing is prefilled.
 - **Recurring contributions:** the investments page links to the recurrences page filtered to
   investment contributions, where they are configured (see [Recurrences](#recurrences)). The history
   tags every contribution as one-time, mandatory, or additional.
 - **From the dashboard:** the investments card opens a one-time contribution form with the same
   fields and rules plus the investment (`InvestmentContributionModal`), offering only active
-  investments and active accounts; each row's action preselects its investment.
+  investments and active accounts; each row's action preselects its investment. Choosing an
+  investment prefills its recurring amount the same way while the user has not typed an amount.
 - **Update value:** a form modal posts `POST /investments/:uuid/valuations` with the new market value;
   only the investment changes, never an account balance.
 - **History:** `/investments/:uuid/movements` lists every movement, newest first, with the signed
