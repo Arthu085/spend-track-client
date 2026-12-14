@@ -657,16 +657,18 @@ purchases are not transactions: they never change an account balance until an in
   while more than one is left. Rows are validated one by one, and saving sends them all to
   `POST /credit-card-purchases/batch` (at most 100), which records all or none of them. The API
   splits each amount and puts each installment on a consecutive invoice.
-- **Statement import:** **Import Nubank CSV** in the create form reads a Nubank statement export
-  (`date,title,amount`, amounts like `"1.327,69"`) in the browser and adds one row per installment
-  purchase, replacing blank rows, for review before saving through the same batch request. Only
+- **Statement import:** the create form has a **Bank** selector (Nubank, the default and only
+  option for now) next to **Import statement CSV**, which parses the file with the selected bank's
+  parser in the browser and adds one row per installment purchase of the statement (a Nubank
+  export is `date,title,amount`, with amounts like `"1.327,69"`), replacing blank rows, for review before saving through the same batch request. Only
   titles ending in ` - Parcela k/N` are imported; payments, credits, fees, and single purchases are
   skipped, and a message reports how many rows were imported and skipped, or that nothing could be
   imported. Each row gets the title without the suffix, `N` installments, the installment amount
   times `N` (in cents), and the row date moved back `k - 1` months (clamped to the end of a shorter
   month). With the API's closing-day rule (a purchase on the closing day goes to the next invoice),
   installment `k` then lands on the imported statement's invoice. Rows take the card and category of the first row. Parsers live in
-  `domain/statement-import/` (one per bank, Nubank only). Importing the same statement twice
+  `domain/statement-import/`, one per bank, registered in `statement-banks.ts`; supporting another
+  bank means adding its parser there. Importing the same statement twice
   records its purchases twice.
   Editing changes only the description, category, and notes, as the API enforces. Delete is offered
   only while the API marks the purchase `deletable`; refund is offered while something is still

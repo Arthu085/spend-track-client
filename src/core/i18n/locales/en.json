@@ -428,9 +428,10 @@
       "includeInactive": "Print archived cards"
     },
     "statementImport": {
-      "action": "Import Nubank CSV",
+      "action": "Import statement CSV",
+      "bank": "Bank",
       "hint": "Only installment purchases are imported, with the card and category of the first purchase.",
-      "invalidFile": "The file could not be read. Upload the statement CSV exported by Nubank.",
+      "invalidFile": "The file could not be read. Upload the statement CSV exported by the selected bank ({{bank}}).",
       "nothingToImport": "No installment purchase was found in the file.",
       "imported_one": "{{count}} installment purchase imported ({{skipped}} rows skipped). Review it before saving.",
       "imported_other": "{{count}} installment purchases imported ({{skipped}} rows skipped). Review them before saving."

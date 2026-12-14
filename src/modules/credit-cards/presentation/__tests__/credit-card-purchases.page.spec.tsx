@@ -304,6 +304,13 @@ describe('CreditCardPurchasesPage', () => {
     });
 
     const dialog = await openCreateDialog();
+    expect(
+      within(dialog)
+        .getByRole('combobox', {
+          name: i18n.t('creditCards.statementImport.bank'),
+        })
+        .closest('.ant-select'),
+    ).toHaveTextContent('Nubank');
     await chooseOption(
       dialog,
       i18n.t('creditCards.fields.category'),
@@ -375,7 +382,7 @@ describe('CreditCardPurchasesPage', () => {
 
     expect(
       await within(dialog).findByText(
-        i18n.t('creditCards.statementImport.invalidFile'),
+        i18n.t('creditCards.statementImport.invalidFile', { bank: 'Nubank' }),
       ),
     ).toBeInTheDocument();
     expect(

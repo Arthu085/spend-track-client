@@ -428,9 +428,10 @@
       "includeInactive": "Imprimir cartões arquivados"
     },
     "statementImport": {
-      "action": "Importar CSV do Nubank",
+      "action": "Importar CSV da fatura",
+      "bank": "Banco",
       "hint": "Só as compras parceladas são importadas, com o cartão e a categoria da primeira compra.",
-      "invalidFile": "Não foi possível ler o arquivo. Envie o CSV da fatura exportado pelo Nubank.",
+      "invalidFile": "Não foi possível ler o arquivo. Envie o CSV da fatura exportado pelo banco selecionado ({{bank}}).",
       "nothingToImport": "Nenhuma compra parcelada encontrada no arquivo.",
       "imported_one": "{{count}} compra parcelada importada ({{skipped}} linhas ignoradas). Revise antes de salvar.",
       "imported_other": "{{count}} compras parceladas importadas ({{skipped}} linhas ignoradas). Revise antes de salvar."

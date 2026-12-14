@@ -1,5 +1,5 @@
 import { UploadOutlined } from '@ant-design/icons';
-import { Alert, Button, Flex, Form, Typography, Upload } from 'antd';
+import { Alert, Button, Flex, Form, Select, Typography, Upload } from 'antd';
 import dayjs from 'dayjs';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,7 +8,12 @@ import type {
   CreditCardPurchaseRowsForm,
 } from '../../domain/credit-card-form.schemas';
 import type { ImportedCardPurchase } from '../../domain/statement-import/card-statement';
-import { parseNubankStatement } from '../../domain/statement-import/nubank-statement';
+import {
+  DEFAULT_STATEMENT_BANK,
+  type StatementBankId,
+  statementBankIds,
+  statementBanks,
+} from '../../domain/statement-import/statement-banks';
 
 interface ImportNotice {
   type: 'success' | 'warning' | 'error';
@@ -34,14 +39,19 @@ export const CardStatementImport = () => {
   const { t } = useTranslation();
   const form = Form.useFormInstance<CreditCardPurchaseRowsForm>();
   const [notice, setNotice] = useState<ImportNotice>();
+  const [bankId, setBankId] = useState<StatementBankId>(DEFAULT_STATEMENT_BANK);
+  const bank = statementBanks[bankId];
+  const invalidFileMessage = t('creditCards.statementImport.invalidFile', {
+    bank: bank.name,
+  });
 
   const addImportedRows = (text: string) => {
-    const statement = parseNubankStatement(text);
+    const statement = bank.parse(text);
 
     if (!statement) {
       setNotice({
         type: 'error',
-        message: t('creditCards.statementImport.invalidFile'),
+        message: invalidFileMessage,
       });
       return;
     }
@@ -73,7 +83,7 @@ export const CardStatementImport = () => {
     file.text().then(addImportedRows, () =>
       setNotice({
         type: 'error',
-        message: t('creditCards.statementImport.invalidFile'),
+        message: invalidFileMessage,
       }),
     );
 
@@ -83,6 +93,16 @@ export const CardStatementImport = () => {
   return (
     <Flex vertical gap={8} style={{ marginBottom: 16 }}>
       <Flex wrap gap={8} align="center">
+        <Select
+          aria-label={t('creditCards.statementImport.bank')}
+          value={bankId}
+          options={statementBankIds.map((id) => ({
+            value: id,
+            label: statementBanks[id].name,
+          }))}
+          onChange={setBankId}
+          style={{ minWidth: 160 }}
+        />
         <Upload
           accept=".csv,text/csv"
           showUploadList={false}
