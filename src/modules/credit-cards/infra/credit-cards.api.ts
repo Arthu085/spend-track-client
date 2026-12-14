@@ -16,6 +16,7 @@ import {
 import type { RecordStatus } from '@/shared/domain/record-status.schema';
 import type { ListSortParams } from '@/shared/list/use-list-sorting';
 import type {
+  CreateCreditCardPurchaseBatchPayload,
   CreateCreditCardPurchasePayload,
   CreditCardPayload,
   CreditCardPaymentPayload,
@@ -236,6 +237,17 @@ export const createCreditCardPurchase = async (
   );
 
   return parseApiResponse(creditCardPurchaseSchema, response.data);
+};
+
+export const createCreditCardPurchaseBatch = async (
+  payload: CreateCreditCardPurchaseBatchPayload,
+): Promise<ApiResponse<CreditCardPurchase[]>> => {
+  const response = await httpClient.post<unknown>(
+    '/credit-card-purchases/batch',
+    payload,
+  );
+
+  return parseApiResponse(z.array(creditCardPurchaseSchema), response.data);
 };
 
 export const updateCreditCardPurchase = async ({

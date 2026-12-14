@@ -264,6 +264,13 @@ describe('without the ADMIN role', () => {
     expect(
       await screen.findByText(i18n.t('forbidden.title')),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        i18n.t('forbidden.requirements', {
+          requirements: i18n.t('authorization.adminRole'),
+        }),
+      ),
+    ).toBeInTheDocument();
     expect(sent('GET /users/me/change-requests')).toHaveLength(0);
   });
 

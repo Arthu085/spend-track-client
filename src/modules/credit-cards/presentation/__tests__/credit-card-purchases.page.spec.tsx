@@ -131,11 +131,7 @@ describe('CreditCardPurchasesPage', () => {
     ]);
   });
 
-  it('records a purchase in installments on the default card', async () => {
-    const { sent } = renderPurchases({
-      'POST /credit-card-purchases': envelope(shoes, 'Compra registrada'),
-    });
-
+  const openCreateDialog = async () => {
     await findRow(shoes.uuid);
     fireEvent.click(
       screen.getByRole('button', {
@@ -146,14 +142,39 @@ describe('CreditCardPurchasesPage', () => {
     await waitFor(() => {
       expect(within(dialog).getByTitle(visa.name)).toBeInTheDocument();
     });
+
+    return dialog;
+  };
+
+  const fillRow = (
+    dialog: HTMLElement,
+    index: number,
+    values: { description: string; amount: string },
+  ) => {
     fireEvent.change(
-      within(dialog).getByLabelText(i18n.t('creditCards.fields.description')),
-      { target: { value: 'Tênis' } },
+      within(dialog).getAllByLabelText(
+        i18n.t('creditCards.fields.description'),
+      )[index],
+      { target: { value: values.description } },
     );
     fireEvent.change(
-      within(dialog).getByLabelText(i18n.t('creditCards.fields.amount')),
-      { target: { value: '300' } },
+      within(dialog).getAllByLabelText(i18n.t('creditCards.fields.amount'))[
+        index
+      ],
+      { target: { value: values.amount } },
     );
+  };
+
+  it('records a purchase in installments on the default card', async () => {
+    const { sent } = renderPurchases({
+      'POST /credit-card-purchases/batch': envelope(
+        [shoes],
+        'Compra registrada',
+      ),
+    });
+
+    const dialog = await openCreateDialog();
+    fillRow(dialog, 0, { description: 'Tênis', amount: '300' });
     fireEvent.change(
       within(dialog).getByLabelText(
         i18n.t('creditCards.fields.installmentCount'),
@@ -168,14 +189,207 @@ describe('CreditCardPurchasesPage', () => {
     save(dialog);
 
     expect(await screen.findByText('Compra registrada')).toBeInTheDocument();
-    expect(requestBody(sent('POST /credit-card-purchases')[0])).toEqual({
-      cardUuid: visa.uuid,
-      categoryUuid: groceries.uuid,
-      description: 'Tênis',
-      amount: expect.stringMatching(/^300(\.00?)?$/) as unknown,
-      purchaseDate: '2026-10-29',
-      installmentCount: 3,
+    expect(requestBody(sent('POST /credit-card-purchases/batch')[0])).toEqual({
+      purchases: [
+        {
+          cardUuid: visa.uuid,
+          categoryUuid: groceries.uuid,
+          description: 'Tênis',
+          amount: expect.stringMatching(/^300(\.00?)?$/) as unknown,
+          purchaseDate: '2026-10-29',
+          installmentCount: 3,
+        },
+      ],
     });
+  });
+
+  it('records several purchases at once, each new row starting from the previous card and category', async () => {
+    const { sent } = renderPurchases({
+      'POST /credit-card-purchases/batch': envelope(
+        [shoes, shoes],
+        'Compras registradas',
+      ),
+    });
+
+    const dialog = await openCreateDialog();
+    const removeRow = (number: number) =>
+      within(dialog).getByRole('button', {
+        name: i18n.t('creditCards.actions.removePurchaseRow', { number }),
+      });
+    expect(removeRow(1)).toBeDisabled();
+    await chooseOption(
+      dialog,
+      i18n.t('creditCards.fields.category'),
+      groceries.name,
+    );
+    fillRow(dialog, 0, { description: 'Tênis', amount: '300' });
+
+    const addRow = within(dialog).getByRole('button', {
+      name: new RegExp(i18n.t('creditCards.actions.addPurchaseRow')),
+    });
+    fireEvent.click(addRow);
+    fireEvent.click(addRow);
+    await waitFor(() => {
+      expect(within(dialog).getAllByTitle(groceries.name)).toHaveLength(3);
+    });
+    expect(within(dialog).getAllByTitle(visa.name)).toHaveLength(3);
+    fireEvent.click(removeRow(3));
+    await waitFor(() => {
+      expect(within(dialog).getAllByTitle(visa.name)).toHaveLength(2);
+    });
+    fillRow(dialog, 1, { description: 'Mochila', amount: '120' });
+    save(dialog);
+
+    expect(await screen.findByText('Compras registradas')).toBeInTheDocument();
+    expect(
+      requestBody(sent('POST /credit-card-purchases/batch')[0]),
+    ).toMatchObject({
+      purchases: [
+        {
+          cardUuid: visa.uuid,
+          categoryUuid: groceries.uuid,
+          description: 'Tênis',
+          installmentCount: 1,
+        },
+        {
+          cardUuid: visa.uuid,
+          categoryUuid: groceries.uuid,
+          description: 'Mochila',
+          purchaseDate: '2026-10-29',
+          installmentCount: 1,
+        },
+      ],
+    });
+  });
+
+  it('keeps every row in the form when one of them is invalid', async () => {
+    const { sent } = renderPurchases();
+
+    const dialog = await openCreateDialog();
+    fireEvent.click(
+      within(dialog).getByRole('button', {
+        name: new RegExp(i18n.t('creditCards.actions.addPurchaseRow')),
+      }),
+    );
+    save(dialog);
+
+    expect(
+      await within(dialog).findAllByText(i18n.t('validation.required')),
+    ).not.toHaveLength(0);
+    expect(sent('POST /credit-card-purchases/batch')).toHaveLength(0);
+  });
+
+  const uploadStatement = (dialog: HTMLElement, content: string) => {
+    const input = dialog.querySelector<HTMLInputElement>('input[type="file"]');
+
+    if (!input) {
+      throw new Error('File input not found');
+    }
+
+    fireEvent.change(input, {
+      target: {
+        files: [
+          new File([content], 'Nubank_2027-01-10.csv', { type: 'text/csv' }),
+        ],
+      },
+    });
+  };
+
+  it('imports the installment purchases of a Nubank statement into the rows', async () => {
+    const { sent } = renderPurchases({
+      'POST /credit-card-purchases/batch': envelope(
+        [shoes, shoes],
+        'Compras registradas',
+      ),
+    });
+
+    const dialog = await openCreateDialog();
+    expect(
+      within(dialog)
+        .getByRole('combobox', {
+          name: i18n.t('creditCards.statementImport.bank'),
+        })
+        .closest('.ant-select'),
+    ).toHaveTextContent('Nubank');
+    await chooseOption(
+      dialog,
+      i18n.t('creditCards.fields.category'),
+      groceries.name,
+    );
+    uploadStatement(
+      dialog,
+      [
+        'date,title,amount',
+        '2026-12-10,Sesi Farmacia Fm,"18,99"',
+        '2026-12-10,Ebn*Tiktok Sh - Parcela 1/2,"71,27"',
+        '2026-12-03,Pagamento recebido,"- 1.327,69"',
+        '2026-12-03,Leonardotorquato - Parcela 3/10,"168,00"',
+      ].join('\n'),
+    );
+
+    expect(
+      await within(dialog).findByText(
+        i18n.t('creditCards.statementImport.imported', {
+          count: 2,
+          skipped: 2,
+        }),
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog)
+        .getAllByLabelText(i18n.t('creditCards.fields.description'))
+        .map((input) => (input as HTMLInputElement).value),
+    ).toEqual(['Ebn*Tiktok Sh', 'Leonardotorquato']);
+    save(dialog);
+
+    expect(await screen.findByText('Compras registradas')).toBeInTheDocument();
+    expect(requestBody(sent('POST /credit-card-purchases/batch')[0])).toEqual({
+      purchases: [
+        {
+          cardUuid: visa.uuid,
+          categoryUuid: groceries.uuid,
+          description: 'Ebn*Tiktok Sh',
+          amount: '142.54',
+          purchaseDate: '2026-12-10',
+          installmentCount: 2,
+        },
+        {
+          cardUuid: visa.uuid,
+          categoryUuid: groceries.uuid,
+          description: 'Leonardotorquato',
+          amount: '1680.00',
+          purchaseDate: '2026-10-03',
+          installmentCount: 10,
+        },
+      ],
+    });
+  });
+
+  it('keeps the rows and explains when a file has nothing to import', async () => {
+    renderPurchases();
+
+    const dialog = await openCreateDialog();
+    fillRow(dialog, 0, { description: 'Tênis', amount: '300' });
+    uploadStatement(dialog, 'date,title,amount\n2026-12-10,Farmacia,"18,99"');
+
+    expect(
+      await within(dialog).findByText(
+        i18n.t('creditCards.statementImport.nothingToImport'),
+      ),
+    ).toBeInTheDocument();
+
+    uploadStatement(dialog, 'Data;Valor\n10/12/2026;18,99');
+
+    expect(
+      await within(dialog).findByText(
+        i18n.t('creditCards.statementImport.invalidFile', { bank: 'Nubank' }),
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getAllByLabelText(
+        i18n.t('creditCards.fields.description'),
+      ),
+    ).toHaveLength(1);
   });
 
   it('edits only the description, category, and notes', async () => {

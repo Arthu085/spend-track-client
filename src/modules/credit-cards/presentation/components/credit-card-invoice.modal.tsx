@@ -9,10 +9,12 @@ import {
   Button,
   Descriptions,
   Flex,
+  Grid,
   Modal,
   Skeleton,
   Table,
   type TableColumnsType,
+  type TablePaginationConfig,
   Tag,
   Typography,
 } from 'antd';
@@ -42,6 +44,8 @@ import { RecordHistoricalPaymentModal } from './record-historical-payment.modal'
 
 type Charge = CreditCardInvoiceDetail['chargeEntries'][number];
 
+const PAGE_SIZE = 10;
+
 interface CreditCardInvoiceModalProps {
   open: boolean;
   invoiceUuid?: string;
@@ -56,6 +60,7 @@ export const CreditCardInvoiceModal = ({
   const { t, i18n } = useTranslation();
   const { showError, confirmWarning } = useFeedbackModal();
   const can = useCan();
+  const { xs } = Grid.useBreakpoint();
   const canPay = can('CREATE', 'CREDIT_CARD', ['ACCOUNT']);
   const {
     data: invoice,
@@ -66,6 +71,13 @@ export const CreditCardInvoiceModal = ({
   const paying = useModalTarget<CreditCardInvoiceDetail>();
   const settling = useModalTarget<CreditCardInvoiceDetail>();
   const formatDate = (date: string) => formatDateOnly(date, i18n.language);
+  const pagination: TablePaginationConfig = {
+    pageSize: PAGE_SIZE,
+    hideOnSinglePage: true,
+    showSizeChanger: false,
+    simple: xs,
+    showTotal: (total) => t('list.total', { count: total }),
+  };
 
   const cancelPayment = (payment: CreditCardPayment) => {
     const copy = isHistoricalSettlement(payment)
@@ -218,7 +230,7 @@ export const CreditCardInvoiceModal = ({
       )}
       {isPending && open && <Skeleton active />}
       {invoice && (
-        <Flex vertical gap="small">
+        <Flex key={invoice.uuid} vertical gap="small">
           <Flex justify="space-between" align="center" gap="middle" wrap>
             <InvoiceStatusTag {...invoice} />
             {canPay && (
@@ -322,7 +334,7 @@ export const CreditCardInvoiceModal = ({
               `${purchaseUuid}-${installmentNumber}`
             }
             size="small"
-            pagination={false}
+            pagination={pagination}
             columns={chargeColumns}
             dataSource={invoice.chargeEntries}
             scroll={{ x: 'max-content' }}
@@ -334,7 +346,7 @@ export const CreditCardInvoiceModal = ({
               <Table
                 rowKey="uuid"
                 size="small"
-                pagination={false}
+                pagination={pagination}
                 columns={refundColumns}
                 dataSource={invoice.refundEntries}
                 scroll={{ x: 'max-content' }}
@@ -345,7 +357,7 @@ export const CreditCardInvoiceModal = ({
           <Table
             rowKey="uuid"
             size="small"
-            pagination={false}
+            pagination={pagination}
             columns={paymentColumns}
             dataSource={invoice.payments}
             scroll={{ x: 'max-content' }}

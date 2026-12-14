@@ -198,7 +198,7 @@ subjects. Permission schemas and grouping accept new nonempty action and subject
 without a frontend catalog change.
 
 `AbilityGuard` wraps routes that need an ability: it shows a loader while abilities load, the
-forbidden page when the user lacks the ability (or redirects to `redirectTo` when given), and the route otherwise. A failed initial abilities query
+forbidden page, naming the required ability, when the user lacks it (or redirects to `redirectTo` when given), and the route otherwise. A failed initial abilities query
 is thrown to the route error boundary. `useRoles()` reads `GET /roles` (`READ` on `ROLE`), and
 `RoleSelect` offers those roles with their localized labels and explicit loading and error states.
 User forms offer active roles and retain assigned inactive roles visibly; inactive roles can be
@@ -406,6 +406,7 @@ a module the user cannot read is not sent.
 | Recurrence form card charges and investment contributions                        | `CREDIT_CARD`, `INVESTMENT`       | The card target or the contribution type is not offered, and `GET /credit-cards` is not sent     |
 | Investment contribution and withdrawal (also from the dashboard)                 | `ACCOUNT`                         | Hidden; valuation stays                                                                          |
 | Investments "Recurring contributions" link                                       | `RECURRENCE`                      | Hidden                                                                                           |
+| Investment contribution amount prefill (also from the dashboard)                 | `RECURRENCE`                      | `GET /recurrences` is not sent and the amount starts empty                                       |
 | Budget form (create, edit, copy)                                                 | `TRANSACTION_CATEGORY`            | Hidden; deletion stays                                                                           |
 | Budgets page figures                                                             | `DASHBOARD`                       | `GET /dashboard` is not sent; a card lists the overall and category limits without spent amounts |
 | Dashboard links (attention strip, card footers, view all, manage, add account)   | The linked page's subject         | The link is hidden; the attention message stays                                                  |
@@ -636,7 +637,9 @@ purchases are not transactions: they never change an account balance until an in
   overdue, or paid). Invoices have no column sorting: the API computes them from the ledger in
   memory. The invoice detail modal shows the totals (including credit from the previous
   invoice and credit carried to the next), the charges with their installment number, refunds, and
-  payments. **Pay invoice** asks for an active account (the default one first), the amount (the
+  payments. The API returns every entry at once, so each of these tables pages on the client, ten
+  rows per page with the total count; pagination is hidden when a table fits one page, and each
+  invoice opens on the first page. **Pay invoice** asks for an active account (the default one first), the amount (the
   amount due by default; partial payments are allowed, and the API rejects more than the amount
   due), and the date. A payment can be canceled after confirmation; it stays listed as canceled.
 - **Historical invoice payments:** **Record historical payment** is a separate invoice action for a
@@ -650,9 +653,26 @@ purchases are not transactions: they never change an account balance until an in
   the month in the URL like the transactions page, filtered by card, category, and description.
   The date, description, card, category, and amount columns support optional server sorting
   (`purchaseDate`, `description`, `card`, `category`, `amount`); card and category sort by name.
-  Each row expands to its installments (date, invoice month, amount) and refunds. The form creates
-  a purchase on an active card (the default one first) with an expense category, amount, date, and
-  1–48 installments; the API splits the amount and puts each installment on a consecutive invoice.
+  Each row expands to its installments (date, invoice month, amount) and refunds. The create form
+  holds a list of purchases, each on an active card with an expense category, amount, date, 1–48
+  installments, and optional notes. The first one starts on the default card; each added one
+  starts with the card and category of the last one, and every row can change them or be removed
+  while more than one is left. Rows are validated one by one, and saving sends them all to
+  `POST /credit-card-purchases/batch` (at most 100), which records all or none of them. The API
+  splits each amount and puts each installment on a consecutive invoice.
+- **Statement import:** the create form has a **Bank** selector (Nubank, the default and only
+  option for now) next to **Import statement CSV**, which parses the file with the selected bank's
+  parser in the browser and adds one row per installment purchase of the statement (a Nubank
+  export is `date,title,amount`, with amounts like `"1.327,69"`), replacing blank rows, for review before saving through the same batch request. Only
+  titles ending in ` - Parcela k/N` are imported; payments, credits, fees, and single purchases are
+  skipped, and a message reports how many rows were imported and skipped, or that nothing could be
+  imported. Each row gets the title without the suffix, `N` installments, the installment amount
+  times `N` (in cents), and the row date moved back `k - 1` months (clamped to the end of a shorter
+  month). With the API's closing-day rule (a purchase on the closing day goes to the next invoice),
+  installment `k` then lands on the imported statement's invoice. Rows take the card and category of the first row. Parsers live in
+  `domain/statement-import/`, one per bank, registered in `statement-banks.ts`; supporting another
+  bank means adding its parser there. Importing the same statement twice
+  records its purchases twice.
   Editing changes only the description, category, and notes, as the API enforces. Delete is offered
   only while the API marks the purchase `deletable`; refund is offered while something is still
   refundable and defaults to the refundable amount and today's date. A refund on an already paid
@@ -768,13 +788,18 @@ API derives from its movements: contributions minus withdrawals plus valuation a
   account (the default account preselected), amount, date (today by default), and state (completed
   by default, or planned). A contribution moves money from the account into the investment and a
   withdrawal moves it back; neither is income or an expense, and the API refuses a withdrawal larger
-  than the current value.
+  than the current value. A contribution to an investment with an active contribution recurrence
+  prefills the amount with that recurrence's recorded amount (the one with the nearest next
+  occurrence when there are several), which stays editable and never replaces an amount the user
+  typed. Withdrawals are never prefilled, and without `READ` on `RECURRENCE` the recurrences are not
+  requested and nothing is prefilled.
 - **Recurring contributions:** the investments page links to the recurrences page filtered to
   investment contributions, where they are configured (see [Recurrences](#recurrences)). The history
   tags every contribution as one-time, mandatory, or additional.
 - **From the dashboard:** the investments card opens a one-time contribution form with the same
   fields and rules plus the investment (`InvestmentContributionModal`), offering only active
-  investments and active accounts; each row's action preselects its investment.
+  investments and active accounts; each row's action preselects its investment. Choosing an
+  investment prefills its recurring amount the same way while the user has not typed an amount.
 - **Update value:** a form modal posts `POST /investments/:uuid/valuations` with the new market value;
   only the investment changes, never an account balance.
 - **History:** `/investments/:uuid/movements` lists every movement, newest first, with the signed
@@ -897,7 +922,7 @@ access read-only. No page changes another user's password; the API has no route 
 change request email links to. It lists `GET /users/me/change-requests` and lets the session user
 decide each request. Only admins receive change requests, and the API answers `403` to a caller
 without `ADMIN` (whatever the role's status), so `AdminGuard` (authorization module) shows the
-forbidden page unless the session user holds `ADMIN`, and the list query runs only for them. The
+forbidden page, naming the Administrator role as the required access, unless the session user holds `ADMIN`, and the list query runs only for them. The
 list is not paginated; the API keeps at most one pending request per user, so the header and
 account page read the same query for the pending count.
 

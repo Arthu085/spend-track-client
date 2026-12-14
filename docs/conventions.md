@@ -51,6 +51,17 @@ Rules for every change to this repository. Project scope and layout are in
 - Every user-facing string goes through i18next, with keys in both `pt-BR.json` and `en.json`.
   Show API error messages with `getApiErrorMessage`; the API already localizes them.
 
+## Permissions
+
+- Every permission denial states what grants access. Route guards render `ForbiddenPage` with its
+  required `requirements` list: `AbilityGuard` passes the ability's label from `getAbilityLabel`, and
+  `AdminGuard` the Administrator role. A new guard or forbidden view must name its requirement the
+  same way.
+- A UI that is limited because an ability is missing, such as a restricted selector or catalog,
+  says which permission unlocks the full view.
+- API `403`s for missing abilities already list the required permissions in `message`, and
+  `getApiErrorMessage` shows it unchanged; do not replace it with a generic text.
+
 ## Configuration and secrets
 
 - Node.js 24 is pinned in `.nvmrc`; `package.json` declares the supported range.

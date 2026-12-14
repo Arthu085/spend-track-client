@@ -1,9 +1,9 @@
-import type { Dayjs } from 'dayjs';
+import dayjs, { type Dayjs } from 'dayjs';
 import { z } from 'zod';
 import i18n from '@/core/i18n/i18n.config';
 import { requiredUuidSchema } from '@/modules/transactions/domain/transaction-form.schemas';
 import { recordStatusSchema } from '@/shared/domain/record-status.schema';
-import { DATE_ONLY_FORMAT } from '@/shared/date/date-only';
+import { DATE_ONLY_FORMAT, todayDateOnly } from '@/shared/date/date-only';
 import type { ListFilters } from '@/shared/list/use-list-params';
 import {
   nonNegativeMoneyInputSchema,
@@ -15,6 +15,7 @@ export const CREDIT_CARD_NAME_MAX_LENGTH = 100;
 export const PURCHASE_DESCRIPTION_MAX_LENGTH = 150;
 export const PURCHASE_NOTES_MAX_LENGTH = 1000;
 export const MAX_INSTALLMENTS = 48;
+export const PURCHASE_BATCH_MAX_ITEMS = 100;
 
 const required = () => i18n.t('validation.required');
 
@@ -72,6 +73,23 @@ export const creditCardPurchaseFormSchema = z.object({
   notes: notesSchema,
 });
 
+const purchaseBatchOf = <T extends z.ZodType>(purchase: T) =>
+  z
+    .array(purchase)
+    .min(1, { error: required })
+    .max(PURCHASE_BATCH_MAX_ITEMS, {
+      error: () =>
+        i18n.t('creditCards.validation.batchSize', {
+          max: PURCHASE_BATCH_MAX_ITEMS,
+        }),
+    });
+
+export const purchaseBatchSizeSchema = purchaseBatchOf(z.unknown());
+
+export const creditCardPurchaseBatchFormSchema = z.object({
+  purchases: purchaseBatchOf(creditCardPurchaseFormSchema),
+});
+
 export const creditCardRefundFormSchema = z.object({
   amount: positiveMoneyInputSchema,
   date: requiredDate,
@@ -102,6 +120,13 @@ export type CreditCardForm = z.infer<typeof creditCardFormSchema>;
 export type CreditCardPurchaseForm = z.infer<
   typeof creditCardPurchaseFormSchema
 >;
+export type CreditCardPurchaseBatchForm = z.infer<
+  typeof creditCardPurchaseBatchFormSchema
+>;
+export type CreditCardPurchaseRow = Partial<CreditCardPurchaseForm>;
+export interface CreditCardPurchaseRowsForm {
+  purchases: CreditCardPurchaseRow[];
+}
 export type CreditCardRefundForm = z.infer<typeof creditCardRefundFormSchema>;
 export type CreditCardPaymentForm = z.infer<typeof creditCardPaymentFormSchema>;
 export type CreditCardPurchaseFilters = ListFilters<
@@ -124,6 +149,10 @@ export interface CreateCreditCardPurchasePayload {
   purchaseDate: string;
   installmentCount: number;
   notes?: string;
+}
+
+export interface CreateCreditCardPurchaseBatchPayload {
+  purchases: CreateCreditCardPurchasePayload[];
 }
 
 export interface UpdateCreditCardPurchasePayload {
@@ -169,6 +198,21 @@ export const toCreateCreditCardPurchasePayload = (
   purchaseDate: formatDate(form.purchaseDate),
   installmentCount: form.installmentCount,
   notes: filledNotes(form.notes),
+});
+
+export const toCreateCreditCardPurchaseBatchPayload = (
+  form: CreditCardPurchaseBatchForm,
+): CreateCreditCardPurchaseBatchPayload => ({
+  purchases: form.purchases.map(toCreateCreditCardPurchasePayload),
+});
+
+export const newCreditCardPurchaseRow = (
+  previous?: CreditCardPurchaseRow,
+): CreditCardPurchaseRow => ({
+  cardUuid: previous?.cardUuid,
+  categoryUuid: previous?.categoryUuid,
+  purchaseDate: dayjs(todayDateOnly()),
+  installmentCount: 1,
 });
 
 export const toUpdateCreditCardPurchasePayload = (

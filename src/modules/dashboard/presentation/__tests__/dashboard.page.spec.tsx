@@ -30,6 +30,7 @@ import {
 } from '@/test/http-stub';
 import { expandSection, findSectionHeader } from '@/test/expand-section';
 import { createMatchMedia } from '@/test/match-media';
+import { buildContributionRecurrence } from '@/test/recurrence-fixture';
 import { renderRoute } from '@/test/render-route';
 import { formatMoney } from '@/shared/money/money';
 import type { Transaction } from '@/modules/transactions/domain/transaction.schema';
@@ -1263,6 +1264,7 @@ describe('DashboardPage', () => {
       'GET /dashboard': withInvestments,
       'GET /accounts': paged([activeAccount]),
       'GET /investments': paged([trip, reserve]),
+      'GET /recurrences': paged([]),
       [path]: envelope(buildInvestmentMovement(), 'Aporte registrado'),
     });
     const fill = (dialog: HTMLElement) =>
@@ -1366,6 +1368,95 @@ describe('DashboardPage', () => {
       });
       await waitFor(() => {
         expect(sent('GET /dashboard').length).toBeGreaterThan(dashboardLoads);
+      });
+    });
+
+    describe('with a recurring contribution', () => {
+      const recurringRoutes = (path: string) => ({
+        ...routes(path),
+        'GET /recurrences': paged([buildContributionRecurrence(trip)]),
+      });
+      const amountInput = (dialog: HTMLElement) =>
+        within(dialog).getByLabelText(i18n.t('investments.fields.amount'));
+      const chooseInvestment = async (dialog: HTMLElement, name: string) => {
+        fireEvent.mouseDown(
+          within(dialog).getByLabelText(
+            i18n.t('investments.fields.investment'),
+          ),
+        );
+        fireEvent.click(await screen.findByTitle(name));
+      };
+
+      it('prefills the recurring amount of the preselected investment', async () => {
+        const { sent } = renderDashboard(
+          AppRoutes.DASHBOARD,
+          recurringRoutes(movementPath(trip.uuid)),
+        );
+
+        await expandSection(i18n.t('dashboard.investments.portfolio'));
+        fireEvent.click(
+          await screen.findByRole('button', {
+            name: i18n.t('investments.actions.contribute', { name: trip.name }),
+          }),
+        );
+        const dialog = await findDialog(
+          i18n.t('investments.contribution.title'),
+        );
+        await waitFor(() => {
+          expect(within(dialog).getByTitle('Nubank')).toBeInTheDocument();
+        });
+        await waitFor(() => {
+          expect(amountInput(dialog)).toHaveValue('300.00');
+        });
+
+        save(dialog);
+
+        await waitFor(() => {
+          expect(sent(movementPath(trip.uuid))).toHaveLength(1);
+        });
+        expect(requestBody(sent(movementPath(trip.uuid))[0])).toMatchObject({
+          amount: '300.00',
+        });
+      });
+
+      it('prefills on selecting an investment until the user types an amount', async () => {
+        const { sent } = renderDashboard(
+          AppRoutes.DASHBOARD,
+          recurringRoutes(movementPath(trip.uuid)),
+        );
+
+        fireEvent.click(
+          await screen.findByRole('button', {
+            name: new RegExp(`${i18n.t('dashboard.investments.contribute')}$`),
+          }),
+        );
+        const dialog = await findDialog(
+          i18n.t('investments.contribution.title'),
+        );
+        await waitFor(() => {
+          expect(within(dialog).getByTitle('Nubank')).toBeInTheDocument();
+        });
+
+        await chooseInvestment(dialog, trip.name);
+        await waitFor(() => {
+          expect(amountInput(dialog)).toHaveValue('300.00');
+        });
+
+        await chooseInvestment(dialog, reserve.name);
+        await waitFor(() => {
+          expect(amountInput(dialog)).toHaveValue('');
+        });
+
+        fill(dialog);
+        await chooseInvestment(dialog, trip.name);
+        save(dialog);
+
+        await waitFor(() => {
+          expect(sent(movementPath(trip.uuid))).toHaveLength(1);
+        });
+        expect(requestBody(sent(movementPath(trip.uuid))[0])).toMatchObject({
+          amount: '500',
+        });
       });
     });
 
