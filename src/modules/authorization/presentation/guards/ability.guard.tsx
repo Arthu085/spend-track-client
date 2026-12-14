@@ -2,6 +2,7 @@ import { Navigate, Outlet } from 'react-router';
 import { ForbiddenPage } from '@/core/pages/forbidden.page';
 import { PageLoader } from '@/shared/components/page-loader';
 import { type Ability, hasAbility } from '../../domain/ability.schema';
+import { getAbilityLabel } from '../components/ability-labels';
 import { useAbilities } from '../../infra/abilities.queries';
 
 interface AbilityGuardProps {
@@ -24,7 +25,7 @@ export const AbilityGuard = ({ ability, redirectTo }: AbilityGuardProps) => {
     return redirectTo ? (
       <Navigate to={redirectTo} replace />
     ) : (
-      <ForbiddenPage />
+      <ForbiddenPage requirements={[getAbilityLabel(ability)]} />
     );
   }
 

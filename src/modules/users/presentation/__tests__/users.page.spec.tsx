@@ -481,6 +481,16 @@ describe('UsersPage', () => {
     expect(
       await screen.findByText(i18n.t('forbidden.title')),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        i18n.t('forbidden.requirements', {
+          requirements: i18n.t('authorization.ability', {
+            action: i18n.t('authorization.actions.READ'),
+            subject: i18n.t('authorization.subjects.USER'),
+          }),
+        }),
+      ),
+    ).toBeInTheDocument();
     expect(sent('GET /users')).toHaveLength(0);
   });
 
