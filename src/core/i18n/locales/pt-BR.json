@@ -906,7 +906,8 @@
   },
   "forbidden": {
     "title": "Acesso negado",
-    "subtitle": "Você não tem permissão para acessar esta página."
+    "subtitle": "Você não tem permissão para acessar esta página.",
+    "requirements": "Acesso necessário: {{requirements}}"
   },
   "routeError": {
     "title": "Algo deu errado",
@@ -1001,7 +1002,9 @@
       "BUDGET": "Orçamentos",
       "DASHBOARD": "Painel"
     },
-    "noAbilities": "Nenhuma permissão."
+    "noAbilities": "Nenhuma permissão.",
+    "ability": "{{action}} {{subject}}",
+    "adminRole": "Perfil Administrador"
   },
   "roles": {
     "title": "Perfis",

@@ -20,3 +20,9 @@ export const getSubjectLabel = ({
     Object.entries(i18n.t('authorization.subjects', { returnObjects: true })),
   ).get(subject) ??
   subject;
+
+export const getAbilityLabel = (ability: Ability): string =>
+  i18n.t('authorization.ability', {
+    action: getActionLabel(ability),
+    subject: getSubjectLabel(ability),
+  });

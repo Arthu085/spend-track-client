@@ -906,7 +906,8 @@
   },
   "forbidden": {
     "title": "Access denied",
-    "subtitle": "You do not have permission to access this page."
+    "subtitle": "You do not have permission to access this page.",
+    "requirements": "Required access: {{requirements}}"
   },
   "routeError": {
     "title": "Something went wrong",
@@ -1001,7 +1002,9 @@
       "BUDGET": "Budgets",
       "DASHBOARD": "Dashboard"
     },
-    "noAbilities": "No permissions."
+    "noAbilities": "No permissions.",
+    "ability": "{{action}} {{subject}}",
+    "adminRole": "Administrator role"
   },
   "roles": {
     "title": "Roles",

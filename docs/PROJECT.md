@@ -198,7 +198,7 @@ subjects. Permission schemas and grouping accept new nonempty action and subject
 without a frontend catalog change.
 
 `AbilityGuard` wraps routes that need an ability: it shows a loader while abilities load, the
-forbidden page when the user lacks the ability (or redirects to `redirectTo` when given), and the route otherwise. A failed initial abilities query
+forbidden page, naming the required ability, when the user lacks it (or redirects to `redirectTo` when given), and the route otherwise. A failed initial abilities query
 is thrown to the route error boundary. `useRoles()` reads `GET /roles` (`READ` on `ROLE`), and
 `RoleSelect` offers those roles with their localized labels and explicit loading and error states.
 User forms offer active roles and retain assigned inactive roles visibly; inactive roles can be
@@ -897,7 +897,7 @@ access read-only. No page changes another user's password; the API has no route 
 change request email links to. It lists `GET /users/me/change-requests` and lets the session user
 decide each request. Only admins receive change requests, and the API answers `403` to a caller
 without `ADMIN` (whatever the role's status), so `AdminGuard` (authorization module) shows the
-forbidden page unless the session user holds `ADMIN`, and the list query runs only for them. The
+forbidden page, naming the Administrator role as the required access, unless the session user holds `ADMIN`, and the list query runs only for them. The
 list is not paginated; the API keeps at most one pending request per user, so the header and
 account page read the same query for the pending count.
 

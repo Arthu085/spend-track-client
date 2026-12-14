@@ -19,6 +19,8 @@ Always read [`docs/conventions.md`](docs/conventions.md). Then read what matches
 - Inspect existing code and reuse its patterns before adding abstractions or dependencies.
 - Keep TypeScript strict; no explicit `any` or unchecked casts to bypass type errors.
 - Never commit secrets or local `.env` files; `VITE_*` values are public browser configuration.
+- Every permission denial states the permissions or role that grant access; see
+  [Permissions](docs/conventions.md#permissions).
 - Update invalidated documentation in the same change.
 
 ## Gate
