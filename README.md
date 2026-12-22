@@ -13,6 +13,7 @@ See [`docs/PROJECT.md`](docs/PROJECT.md) for scope, architecture, and source lay
 | Recurrences (`/recurrences`)                                    | Recurring income, expenses, and card charges, with each occurrence confirmed, edited, or canceled            |
 | Credit cards (`/credit-cards`, `/credit-card-purchases`)        | Cards, invoices, installment purchases, refunds, and partial invoice payments                                |
 | Budgets (`/budgets`)                                            | Overall and category limits per month, optionally copied from the previous month                             |
+| Simulator (`/simulator`)                                        | The coming months with and without purchases, expenses, or investments you are only considering              |
 | Investments (`/investments`)                                    | Investments, reserves, and goals with contributions, withdrawals, and manual valuations                      |
 | Accounts (`/accounts`)                                          | Accounts with opening balances, a default account, and deactivation                                          |
 | Financial settings (`/settings`)                                | Spending perspective, the dashboard's default month and which cards open collapsed, and personal categories  |

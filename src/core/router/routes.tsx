@@ -100,6 +100,23 @@ export const routes: RouteObject[] = [
               {
                 element: (
                   <AbilityGuard
+                    ability={{ action: 'READ', subject: 'DASHBOARD' }}
+                  />
+                ),
+                children: [
+                  {
+                    path: AppRoutes.SIMULATOR,
+                    lazy: async () => ({
+                      Component: (
+                        await import('@/modules/simulations/presentation/pages/simulator.page')
+                      ).SimulatorPage,
+                    }),
+                  },
+                ],
+              },
+              {
+                element: (
+                  <AbilityGuard
                     ability={{ action: 'READ', subject: 'INVESTMENT' }}
                   />
                 ),

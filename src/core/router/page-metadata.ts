@@ -1,6 +1,7 @@
 import {
   CreditCardOutlined,
   DashboardOutlined,
+  ExperimentOutlined,
   FundOutlined,
   RiseOutlined,
   SafetyCertificateOutlined,
@@ -49,6 +50,13 @@ export const budgetsPage = {
   labelKey: 'navigation.budgets',
   icon: FundOutlined,
   ability: { action: 'READ', subject: 'BUDGET' },
+} satisfies PageMetadata;
+
+export const simulatorPage = {
+  path: AppRoutes.SIMULATOR,
+  labelKey: 'navigation.simulator',
+  icon: ExperimentOutlined,
+  ability: { action: 'READ', subject: 'DASHBOARD' },
 } satisfies PageMetadata;
 
 export const investmentsPage = {

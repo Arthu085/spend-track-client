@@ -74,7 +74,12 @@ describe('navigationSections', () => {
       ['navigationSections.general', [AppRoutes.HOME, AppRoutes.DASHBOARD]],
       [
         'navigationSections.cashFlow',
-        [AppRoutes.TRANSACTIONS, AppRoutes.RECURRENCES, AppRoutes.BUDGETS],
+        [
+          AppRoutes.TRANSACTIONS,
+          AppRoutes.RECURRENCES,
+          AppRoutes.BUDGETS,
+          AppRoutes.SIMULATOR,
+        ],
       ],
       [
         'navigationSections.accountsAndCards',
@@ -106,6 +111,7 @@ describe('navigationSections', () => {
       AppRoutes.TRANSACTIONS,
       AppRoutes.RECURRENCES,
       AppRoutes.BUDGETS,
+      AppRoutes.SIMULATOR,
       AppRoutes.ACCOUNTS,
       AppRoutes.INVESTMENTS,
       AppRoutes.FINANCIAL_SETTINGS,

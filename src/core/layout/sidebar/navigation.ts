@@ -11,6 +11,7 @@ import {
   investmentsPage,
   recurrencesPage,
   rolesPage,
+  simulatorPage,
   transactionsPage,
   usersPage,
 } from '@/core/router/page-metadata';
@@ -46,6 +47,7 @@ export const navigationSections: NavigationSection[] = [
       { ...transactionsPage },
       { ...recurrencesPage },
       { ...budgetsPage },
+      { ...simulatorPage },
     ],
   },
   {
