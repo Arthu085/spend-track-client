@@ -187,6 +187,27 @@ describe('SimulatorPage', () => {
     expect(sent('POST /credit-card-purchases/batch')).toHaveLength(0);
   });
 
+  it('restarts the simulation from the registered months', async () => {
+    renderSimulator();
+    await addLaptop();
+
+    await clickButton(i18n.t('simulations.actions.restart'));
+
+    expect(
+      await screen.findByText(i18n.t('simulations.items.empty')),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.queryByText(i18n.t('simulations.scenarios.simulated')),
+      ).not.toBeInTheDocument(),
+    );
+    expect(
+      screen.queryByRole('button', {
+        name: new RegExp(i18n.t('simulations.actions.restart')),
+      }),
+    ).not.toBeInTheDocument();
+  });
+
   it('shows one card per month on a phone', async () => {
     vi.stubGlobal('matchMedia', createMatchMedia(390));
     renderSimulator();

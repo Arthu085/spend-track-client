@@ -810,7 +810,8 @@
       "edit": "Editar {{description}}",
       "remove": "Remover {{description}} da simulação",
       "register": "Registrar",
-      "registerItem": "Registrar {{description}}"
+      "registerItem": "Registrar {{description}}",
+      "restart": "Reiniciar"
     },
     "comparison": {
       "title": "Mês a mês",

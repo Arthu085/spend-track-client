@@ -30,5 +30,6 @@ export const useSimulatedItems = () => {
       change(id, { active: !active }),
     remove: ({ id }: SimulatedItemEntry) =>
       setEntries((current) => current.filter((entry) => entry.id !== id)),
+    clear: () => setEntries([]),
   };
 };

@@ -19,7 +19,7 @@ import {
 export const SimulatorPage = () => {
   const { t } = useTranslation();
   const { token } = theme.useToken();
-  const { entries, activeItems, add, update, toggle, remove } =
+  const { entries, activeItems, add, update, toggle, remove, clear } =
     useSimulatedItems();
   const itemForm = useModalTarget<SimulatedItemEntry>();
   const registration = useModalTarget<SimulatedItemEntry>();
@@ -58,6 +58,7 @@ export const SimulatorPage = () => {
         onEdit={itemForm.show}
         onRegister={registration.show}
         onRemove={remove}
+        onRestart={clear}
       />
       {error && (
         <Alert

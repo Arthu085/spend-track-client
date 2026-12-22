@@ -3,6 +3,7 @@ import {
   DeleteOutlined,
   EditOutlined,
   PlusOutlined,
+  ReloadOutlined,
 } from '@ant-design/icons';
 import { Button, Card, Empty, Flex, Switch, theme, Typography } from 'antd';
 import { useTranslation } from 'react-i18next';
@@ -20,6 +21,7 @@ interface SimulatedItemsCardProps {
   onEdit: (entry: SimulatedItemEntry) => void;
   onRegister: (entry: SimulatedItemEntry) => void;
   onRemove: (entry: SimulatedItemEntry) => void;
+  onRestart: () => void;
 }
 
 const ItemSchedule = ({ item }: { item: SimulatedItem }) => {
@@ -63,6 +65,7 @@ export const SimulatedItemsCard = ({
   onEdit,
   onRegister,
   onRemove,
+  onRestart,
 }: SimulatedItemsCardProps) => {
   const { t } = useTranslation();
   const { token } = theme.useToken();
@@ -81,7 +84,14 @@ export const SimulatedItemsCard = ({
   }
 
   return (
-    <Card title={t('simulations.items.title')}>
+    <Card
+      title={t('simulations.items.title')}
+      extra={
+        <Button icon={<ReloadOutlined />} onClick={onRestart}>
+          {t('simulations.actions.restart')}
+        </Button>
+      }
+    >
       <Flex
         vertical
         component="ul"

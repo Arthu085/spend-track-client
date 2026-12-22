@@ -777,7 +777,7 @@ the current month and the next 12, each as it is today (`baseline`) and with the
 
 - **Items:** up to 10 card purchases in installments, one-time or repeating expenses (from an account or
   a card), income, and investments. They live only in the page state (`useSimulatedItems`): each can be
-  edited, switched off, or removed, and all of them are gone when the user leaves the page.
+  edited, switched off, or removed. "Restart" removes all of them at once, and so does leaving the page.
 - **Month by month:** every month shows income, account expenses, card invoices, investments, what is
   left over in that month alone, and the accumulated balance, today beside simulated, with the items
   that fall in it (`Laptop 1/12`). From the `md` breakpoint the months are columns that scroll sideways;
