@@ -1,5 +1,6 @@
 import {
   Card,
+  ConfigProvider,
   Flex,
   Grid,
   Table,
@@ -239,14 +240,20 @@ const MonthTable = ({ months, comparing }: MonthComparisonProps) => {
   ];
 
   return (
-    <Table<ComparisonRow>
-      rowKey="key"
-      size="small"
-      pagination={false}
-      columns={columns}
-      dataSource={rows}
-      scroll={{ x: 'max-content' }}
-    />
+    <ConfigProvider
+      theme={{
+        components: { Table: { cellPaddingInlineSM: token.paddingMD } },
+      }}
+    >
+      <Table<ComparisonRow>
+        rowKey="key"
+        size="small"
+        pagination={false}
+        columns={columns}
+        dataSource={rows}
+        scroll={{ x: 'max-content' }}
+      />
+    </ConfigProvider>
   );
 };
 
