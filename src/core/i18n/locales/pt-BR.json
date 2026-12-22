@@ -748,7 +748,6 @@
   "simulations": {
     "title": "Simulador",
     "description": "Veja como ficariam os próximos meses antes de decidir. Nada aqui é salvo.",
-    "hint": "Só conta o que já está cadastrado, mais os itens que você simular. Gastos do dia a dia que não foram cadastrados ficam de fora: adicione-os como uma despesa mensal para ver o efeito. A projeção vai até 12 meses à frente, que é até onde as recorrências são planejadas.",
     "retry": "Tentar novamente",
     "oneTime": "Uma vez",
     "types": {
@@ -810,8 +809,8 @@
       "toggle": "Incluir {{description}} na simulação",
       "edit": "Editar {{description}}",
       "remove": "Remover {{description}} da simulação",
-      "register": "Adicionar de verdade",
-      "registerItem": "Adicionar {{description}} de verdade"
+      "register": "Registrar",
+      "registerItem": "Registrar {{description}}"
     },
     "comparison": {
       "title": "Mês a mês",

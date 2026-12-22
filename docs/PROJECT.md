@@ -409,7 +409,7 @@ a module the user cannot read is not sent.
 | Investments "Recurring contributions" link                                       | `RECURRENCE`                      | Hidden                                                                                           |
 | Investment contribution amount prefill (also from the dashboard)                 | `RECURRENCE`                      | `GET /recurrences` is not sent and the amount starts empty                                       |
 | Simulator card purchases and card expenses                                       | `CREDIT_CARD`                     | Not offered, and `GET /credit-cards` is not sent                                                 |
-| Simulator "Add for real"                                                         | The opened form's abilities       | Hidden                                                                                           |
+| Simulator "Record"                                                               | The opened form's abilities       | Hidden                                                                                           |
 | Budget form (create, edit, copy)                                                 | `TRANSACTION_CATEGORY`            | Hidden; deletion stays                                                                           |
 | Budgets page figures                                                             | `DASHBOARD`                       | `GET /dashboard` is not sent; a card lists the overall and category limits without spent amounts |
 | Dashboard links (attention strip, card footers, view all, manage, add account)   | The linked page's subject         | The link is hidden; the attention message stays                                                  |
@@ -786,7 +786,7 @@ the current month and the next 12, each as it is today (`baseline`) and with the
 - **Summary:** `simulationHighlights` picks the month with the least left over and the lowest accumulated
   balance, and warns about months that end negative. The current month is partial, so it is not ranked
   by what is left over. Installments billed after the last month are listed separately.
-- **Add for real:** opens the form that registers the item (card purchase, recurrence, transaction, or
+- **Record:** opens the form that registers the item (card purchase, recurrence, transaction, or
   investment contribution, chosen by `registrationOf`) already filled in through its `draft` prop. Once
   it is saved, `onCreated` removes the item from the simulation so it is not counted twice.
 - **Freshness:** the query key sits under `dashboardKey`, so every mutation that refreshes the dashboard

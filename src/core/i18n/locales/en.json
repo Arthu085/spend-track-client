@@ -748,7 +748,6 @@
   "simulations": {
     "title": "Simulator",
     "description": "See how the coming months would look before you commit. Nothing here is saved.",
-    "hint": "Only what is already registered counts, plus the items you simulate. Everyday spending you have not registered is left out: add it as a monthly expense to see its effect. The projection stops 12 months ahead, which is how far recurrences are planned.",
     "retry": "Try again",
     "oneTime": "One time",
     "types": {
@@ -810,8 +809,8 @@
       "toggle": "Include {{description}} in the simulation",
       "edit": "Edit {{description}}",
       "remove": "Remove {{description}} from the simulation",
-      "register": "Add for real",
-      "registerItem": "Add {{description}} for real"
+      "register": "Record",
+      "registerItem": "Record {{description}}"
     },
     "comparison": {
       "title": "Month by month",

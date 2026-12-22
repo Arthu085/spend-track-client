@@ -1,5 +1,5 @@
 import { PlusOutlined } from '@ant-design/icons';
-import { Alert, Button, Flex, Skeleton, theme, Typography } from 'antd';
+import { Alert, Button, Flex, Skeleton, theme } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { getApiErrorMessage } from '@/core/http/api-error';
 import { useModalTarget } from '@/shared/forms/use-modal-target';
@@ -90,9 +90,6 @@ export const SimulatorPage = () => {
         >
           <SimulationSummary simulation={simulation} comparing={comparing} />
           <MonthComparison months={simulation.months} comparing={comparing} />
-          <Typography.Text type="secondary">
-            {t('simulations.hint')}
-          </Typography.Text>
         </Flex>
       )}
       <SimulatedItemFormModal

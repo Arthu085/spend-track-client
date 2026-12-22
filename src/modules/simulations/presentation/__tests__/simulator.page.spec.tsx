@@ -203,7 +203,7 @@ describe('SimulatorPage', () => {
     ).toBeInTheDocument();
   });
 
-  it('opens the purchase form already filled in to add the item for real', async () => {
+  it('opens the purchase form already filled in to record the item', async () => {
     renderSimulator();
     await addLaptop();
 
