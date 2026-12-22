@@ -5,6 +5,7 @@ import { useFeedbackModal } from '@/shared/feedback/use-feedback-modal';
 import { FormModal } from '@/shared/forms/form-modal';
 import {
   type CreditCardPurchaseForm,
+  type CreditCardPurchaseRow,
   type CreditCardPurchaseRowsForm,
   creditCardPurchaseBatchFormSchema,
   creditCardPurchaseFormSchema,
@@ -23,6 +24,8 @@ import { CreditCardPurchaseRows } from './credit-card-purchase-rows';
 interface CreditCardPurchaseFormModalProps {
   open: boolean;
   purchase?: CreditCardPurchase;
+  draft?: CreditCardPurchaseRow;
+  onCreated?: () => void;
   onClose: () => void;
 }
 
@@ -48,6 +51,8 @@ const editValuesOf = (
 
 const CreatePurchasesModal = ({
   open,
+  draft,
+  onCreated,
   onClose,
 }: Omit<CreditCardPurchaseFormModalProps, 'purchase'>) => {
   const { t } = useTranslation();
@@ -59,7 +64,13 @@ const CreatePurchasesModal = ({
       toCreateCreditCardPurchaseBatchPayload(
         creditCardPurchaseBatchFormSchema.parse(values),
       ),
-      { onSuccess: onClose, onError: showError },
+      {
+        onSuccess: () => {
+          onCreated?.();
+          onClose();
+        },
+        onError: showError,
+      },
     );
   };
 
@@ -67,7 +78,9 @@ const CreatePurchasesModal = ({
     <FormModal<CreditCardPurchaseRowsForm>
       open={open}
       title={t('creditCards.purchases.create.title')}
-      initialValues={{ purchases: [newCreditCardPurchaseRow()] }}
+      initialValues={{
+        purchases: [{ ...newCreditCardPurchaseRow(), ...draft }],
+      }}
       submitting={createMutation.isPending}
       width={MODAL_WIDTH}
       onSubmit={submit}

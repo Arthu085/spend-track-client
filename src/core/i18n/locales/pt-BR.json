@@ -23,7 +23,8 @@
       "creditCardPurchases": "Registre compras parceladas no cartão e estornos.",
       "recurrences": "Planeje receitas, despesas e cobranças no cartão recorrentes e confirme cada ocorrência.",
       "budgets": "Defina limites mensais de gastos e acompanhe quanto pode gastar por dia.",
-      "investments": "Acompanhe reservas, metas e investimentos com aportes, resgates e atualizações de valor."
+      "investments": "Acompanhe reservas, metas e investimentos com aportes, resgates e atualizações de valor.",
+      "simulator": "Compare os próximos meses antes de fechar uma compra ou investimento."
     }
   },
   "dashboard": {
@@ -744,6 +745,90 @@
       "content": "Os limites deste mês serão removidos. As transações não são alteradas."
     }
   },
+  "simulations": {
+    "title": "Simulador",
+    "description": "Veja como ficariam os próximos meses antes de decidir. Nada aqui é salvo.",
+    "retry": "Tentar novamente",
+    "oneTime": "Uma vez",
+    "types": {
+      "CARD_PURCHASE": "Compra no cartão",
+      "EXPENSE": "Despesa",
+      "INVESTMENT": "Investimento",
+      "INCOME": "Receita"
+    },
+    "scenarios": {
+      "baseline": "Hoje",
+      "simulated": "Simulado"
+    },
+    "fields": {
+      "type": "O que você quer simular?",
+      "description": "Descrição",
+      "target": "Pago com",
+      "amount": "Valor",
+      "totalAmount": "Valor total",
+      "installmentCount": "Parcelas",
+      "frequency": "Repete",
+      "date": "Data",
+      "startDate": "Primeira data",
+      "purchaseDate": "Data da compra",
+      "endDate": "Última data (opcional)",
+      "creditCard": "Cartão"
+    },
+    "figures": {
+      "income": "Receitas",
+      "expenses": "Despesas em conta",
+      "creditCards": "Faturas do cartão",
+      "investments": "Investido",
+      "transfers": "Transferências com contas arquivadas",
+      "result": "Sobra no mês",
+      "closing": "Saldo acumulado",
+      "entries": "Itens simulados"
+    },
+    "schedule": {
+      "installments_one": "à vista em {{date}}",
+      "installments_other": "{{count}} parcelas a partir de {{date}}",
+      "once": "uma vez em {{date}}",
+      "from": "{{frequency}} a partir de {{start}}",
+      "between": "{{frequency}} de {{start}} a {{end}}"
+    },
+    "items": {
+      "title": "Nesta simulação",
+      "empty": "Adicione uma compra, uma despesa recorrente ou um investimento para comparar os meses com e sem ele.",
+      "addFirst": "Adicionar o primeiro item"
+    },
+    "add": {
+      "title": "Simular um item",
+      "submit": "Adicionar à simulação"
+    },
+    "edit": {
+      "title": "Editar item simulado",
+      "submit": "Atualizar simulação"
+    },
+    "actions": {
+      "add": "Adicionar item",
+      "toggle": "Incluir {{description}} na simulação",
+      "edit": "Editar {{description}}",
+      "remove": "Remover {{description}} da simulação",
+      "register": "Registrar",
+      "registerItem": "Registrar {{description}}",
+      "restart": "Reiniciar"
+    },
+    "comparison": {
+      "title": "Mês a mês",
+      "restOfMonth": "Restante de {{month}}",
+      "repeated": "{{description}} ({{count}}×)"
+    },
+    "summary": {
+      "tightest": "Mês mais apertado",
+      "lowestBalance": "Menor saldo acumulado",
+      "without": "Sem a simulação: {{amount}}",
+      "negativeBalance": "Seu saldo acumulado fica negativo em {{month}}: {{amount}}.",
+      "negativeResults_one": "Sai mais do que entra em {{month}}.",
+      "negativeResults_other": "Sai mais do que entra em {{count}} meses. O primeiro é {{month}}.",
+      "remainingInstallments_one": "Depois de {{month}}, ainda falta {{count}} parcela de {{description}}: {{amount}}.",
+      "remainingInstallments_other": "Depois de {{month}}, ainda faltam {{count}} parcelas de {{description}}: {{amount}}."
+    }
+  },
   "investments": {
     "title": "Investimentos",
     "description": "Gerencie investimentos, reservas e metas. Aportes e resgates movem dinheiro entre uma conta e o investimento sem contar como receita ou despesa.",
@@ -958,7 +1043,8 @@
     "creditCardPurchases": "Compras no cartão",
     "recurrences": "Recorrências",
     "budgets": "Orçamentos",
-    "investments": "Investimentos"
+    "investments": "Investimentos",
+    "simulator": "Simulador"
   },
   "navigationSections": {
     "general": "Geral",

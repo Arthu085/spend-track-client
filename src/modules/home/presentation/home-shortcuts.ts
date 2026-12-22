@@ -12,6 +12,7 @@ import {
   investmentsPage,
   recurrencesPage,
   rolesPage,
+  simulatorPage,
   transactionsPage,
   usersPage,
 } from '@/core/router/page-metadata';
@@ -45,6 +46,10 @@ export const homeShortcuts: HomeShortcut[] = [
   {
     ...budgetsPage,
     descriptionKey: 'home.shortcuts.budgets',
+  },
+  {
+    ...simulatorPage,
+    descriptionKey: 'home.shortcuts.simulator',
   },
   {
     ...investmentsPage,

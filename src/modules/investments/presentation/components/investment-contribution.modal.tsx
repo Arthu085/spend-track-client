@@ -25,6 +25,10 @@ interface InvestmentSelectProps {
   preselected?: ContributionInvestment;
 }
 
+interface ContributionFieldsProps extends InvestmentSelectProps {
+  suggestAmount: boolean;
+}
+
 const InvestmentSelect = ({ preselected }: InvestmentSelectProps) => {
   const { t } = useTranslation();
 
@@ -45,7 +49,10 @@ const InvestmentSelect = ({ preselected }: InvestmentSelectProps) => {
   );
 };
 
-const ContributionFields = ({ preselected }: InvestmentSelectProps) => {
+const ContributionFields = ({
+  preselected,
+  suggestAmount,
+}: ContributionFieldsProps) => {
   const investmentUuid = Form.useWatch<string | undefined>('investmentUuid');
 
   return (
@@ -54,6 +61,7 @@ const ContributionFields = ({ preselected }: InvestmentSelectProps) => {
       <InvestmentMovementFields
         type="CONTRIBUTION"
         investmentUuid={investmentUuid}
+        suggestAmount={suggestAmount}
       />
     </>
   );
@@ -62,12 +70,16 @@ const ContributionFields = ({ preselected }: InvestmentSelectProps) => {
 interface InvestmentContributionModalProps {
   open: boolean;
   investment?: ContributionInvestment;
+  draft?: Partial<InvestmentContributionForm>;
+  onCreated?: () => void;
   onClose: () => void;
 }
 
 export const InvestmentContributionModal = ({
   open,
   investment,
+  draft,
+  onCreated,
   onClose,
 }: InvestmentContributionModalProps) => {
   const { t } = useTranslation();
@@ -82,7 +94,13 @@ export const InvestmentContributionModal = ({
         investmentUuid: form.investmentUuid,
         ...toInvestmentMovementPayload('CONTRIBUTION', form),
       },
-      { onSuccess: onClose, onError: showError },
+      {
+        onSuccess: () => {
+          onCreated?.();
+          onClose();
+        },
+        onError: showError,
+      },
     );
   };
 
@@ -94,6 +112,7 @@ export const InvestmentContributionModal = ({
         investmentUuid: investment?.uuid,
         date: dayjs(todayDateOnly()),
         state: 'COMPLETED',
+        ...draft,
       }}
       submitting={mutation.isPending}
       onSubmit={submit}
@@ -102,7 +121,10 @@ export const InvestmentContributionModal = ({
       <Typography.Paragraph type="secondary">
         {t('investments.contribution.hint')}
       </Typography.Paragraph>
-      <ContributionFields preselected={investment} />
+      <ContributionFields
+        preselected={investment}
+        suggestAmount={draft?.amount === undefined}
+      />
     </FormModal>
   );
 };

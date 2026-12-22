@@ -63,6 +63,7 @@ import {
 import { centsToMoney, moneyToCents } from '@/shared/money/money';
 import { DATE_ONLY_FORMAT, todayDateOnly } from '@/shared/date/date-only';
 import { fetchDashboard } from '@/modules/dashboard/infra/dashboard.api';
+import { simulateMonths } from '@/modules/simulations/infra/simulations.api';
 import { hasBudget } from '@/modules/budgets/domain/budget.schema';
 import {
   createBudget,
@@ -1295,6 +1296,61 @@ describe('real backend finance contracts', () => {
     await login(backend.admin);
     await expectStatus(
       fetchAccountsReport({ ...options, includeInactive: true }),
+      422,
+    );
+  });
+
+  it('simulates the coming months without registering the items', async () => {
+    const card = await createCreditCard({
+      name: 'Contract simulation card',
+      creditLimit: '5000.00',
+      closingDay: 5,
+      dueDay: 12,
+      isDefault: false,
+    });
+    const countRecords = async () =>
+      Promise.all([
+        fetchCreditCardPurchases({ cardUuid: card.data.uuid }),
+        fetchRecurrences({ state: 'ACTIVE' }),
+      ]).then((lists) => lists.map(({ meta }) => meta.total));
+    const recordsBefore = await countRecords();
+
+    const { months, remainingInstallments } = await simulateMonths([
+      {
+        type: 'CARD_PURCHASE',
+        description: 'Contract laptop',
+        amount: '2400.00',
+        startDate: todayDateOnly(),
+        creditCardUuid: card.data.uuid,
+        installmentCount: 24,
+      },
+      {
+        type: 'INVESTMENT',
+        description: 'Contract reserve',
+        amount: '50.00',
+        startDate: todayDateOnly(),
+        frequency: 'MONTHLY',
+      },
+    ]);
+
+    expect(months).toHaveLength(13);
+    expect(months[2].entries).toContainEqual(
+      expect.objectContaining({
+        description: 'Contract laptop',
+        amount: '100.00',
+      }),
+    );
+    expect(remainingInstallments).toHaveLength(1);
+    expect(await countRecords()).toEqual(recordsBefore);
+    await expectStatus(
+      simulateMonths([
+        {
+          type: 'EXPENSE',
+          description: 'Contract past expense',
+          amount: '10.00',
+          startDate: '2020-01-01',
+        },
+      ]),
       422,
     );
   });

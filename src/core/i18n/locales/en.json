@@ -23,7 +23,8 @@
       "creditCardPurchases": "Record card purchases in installments and refunds.",
       "recurrences": "Plan recurring income, expenses, and card charges and confirm each occurrence.",
       "budgets": "Set monthly spending limits and follow your daily allowance.",
-      "investments": "Track reserves, goals, and investments with contributions, withdrawals, and valuations."
+      "investments": "Track reserves, goals, and investments with contributions, withdrawals, and valuations.",
+      "simulator": "Compare the coming months before committing to a purchase or investment."
     }
   },
   "dashboard": {
@@ -744,6 +745,90 @@
       "content": "The limits of this month are removed. Transactions are not changed."
     }
   },
+  "simulations": {
+    "title": "Simulator",
+    "description": "See how the coming months would look before you commit. Nothing here is saved.",
+    "retry": "Try again",
+    "oneTime": "One time",
+    "types": {
+      "CARD_PURCHASE": "Card purchase",
+      "EXPENSE": "Expense",
+      "INVESTMENT": "Investment",
+      "INCOME": "Income"
+    },
+    "scenarios": {
+      "baseline": "Today",
+      "simulated": "Simulated"
+    },
+    "fields": {
+      "type": "What do you want to simulate?",
+      "description": "Description",
+      "target": "Paid with",
+      "amount": "Amount",
+      "totalAmount": "Total amount",
+      "installmentCount": "Installments",
+      "frequency": "Repeats",
+      "date": "Date",
+      "startDate": "First date",
+      "purchaseDate": "Purchase date",
+      "endDate": "Last date (optional)",
+      "creditCard": "Card"
+    },
+    "figures": {
+      "income": "Income",
+      "expenses": "Account expenses",
+      "creditCards": "Card invoices",
+      "investments": "Invested",
+      "transfers": "Transfers with archived accounts",
+      "result": "Left over in the month",
+      "closing": "Accumulated balance",
+      "entries": "Simulated items"
+    },
+    "schedule": {
+      "installments_one": "paid in full on {{date}}",
+      "installments_other": "{{count}} installments from {{date}}",
+      "once": "once on {{date}}",
+      "from": "{{frequency}} from {{start}}",
+      "between": "{{frequency}} from {{start}} to {{end}}"
+    },
+    "items": {
+      "title": "In this simulation",
+      "empty": "Add a purchase, a recurring expense, or an investment to compare the months with and without it.",
+      "addFirst": "Add the first item"
+    },
+    "add": {
+      "title": "Simulate an item",
+      "submit": "Add to simulation"
+    },
+    "edit": {
+      "title": "Edit simulated item",
+      "submit": "Update simulation"
+    },
+    "actions": {
+      "add": "Add item",
+      "toggle": "Include {{description}} in the simulation",
+      "edit": "Edit {{description}}",
+      "remove": "Remove {{description}} from the simulation",
+      "register": "Record",
+      "registerItem": "Record {{description}}",
+      "restart": "Restart"
+    },
+    "comparison": {
+      "title": "Month by month",
+      "restOfMonth": "Rest of {{month}}",
+      "repeated": "{{description}} ({{count}}×)"
+    },
+    "summary": {
+      "tightest": "Tightest month",
+      "lowestBalance": "Lowest accumulated balance",
+      "without": "Without the simulation: {{amount}}",
+      "negativeBalance": "Your accumulated balance goes negative in {{month}}: {{amount}}.",
+      "negativeResults_one": "More goes out than comes in during {{month}}.",
+      "negativeResults_other": "More goes out than comes in during {{count}} months. The first is {{month}}.",
+      "remainingInstallments_one": "After {{month}}, {{count}} installment of {{description}} is still left: {{amount}}.",
+      "remainingInstallments_other": "After {{month}}, {{count}} installments of {{description}} are still left: {{amount}}."
+    }
+  },
   "investments": {
     "title": "Investments",
     "description": "Manage investments, reserves, and goals. Contributions and withdrawals move money between an account and the investment without counting as income or expenses.",
@@ -958,7 +1043,8 @@
     "creditCardPurchases": "Card purchases",
     "recurrences": "Recurrences",
     "budgets": "Budgets",
-    "investments": "Investments"
+    "investments": "Investments",
+    "simulator": "Simulator"
   },
   "navigationSections": {
     "general": "General",

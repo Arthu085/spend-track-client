@@ -44,6 +44,8 @@ import { SavingStrategyFields } from './saving-strategy-fields';
 
 interface RecurrenceFormModalProps {
   open: boolean;
+  draft?: Partial<RecurrenceForm>;
+  onCreated?: () => void;
   onClose: () => void;
 }
 
@@ -312,6 +314,8 @@ const RecurrenceFields = () => {
 
 export const RecurrenceFormModal = ({
   open,
+  draft,
+  onCreated,
   onClose,
 }: RecurrenceFormModalProps) => {
   const { t } = useTranslation();
@@ -321,7 +325,13 @@ export const RecurrenceFormModal = ({
   const submit = (values: RecurrenceForm) => {
     mutation.mutate(
       toCreateRecurrencePayload(recurrenceFormSchema.parse(values)),
-      { onSuccess: onClose, onError: showError },
+      {
+        onSuccess: () => {
+          onCreated?.();
+          onClose();
+        },
+        onError: showError,
+      },
     );
   };
 
@@ -334,6 +344,7 @@ export const RecurrenceFormModal = ({
         target: 'ACCOUNT',
         frequency: 'MONTHLY',
         startDate: dayjs(todayDateOnly()),
+        ...draft,
       }}
       submitting={mutation.isPending}
       width={MODAL_WIDTH}
