@@ -23,11 +23,13 @@ import type { TransferMovementType } from '../../domain/investment.schema';
 interface InvestmentMovementFieldsProps {
   type: TransferMovementType;
   investmentUuid?: string;
+  suggestAmount?: boolean;
 }
 
 export const InvestmentMovementFields = ({
   type,
   investmentUuid,
+  suggestAmount = true,
 }: InvestmentMovementFieldsProps) => {
   const { t, i18n } = useTranslation();
   const form = Form.useFormInstance<InvestmentMovementForm>();
@@ -52,10 +54,10 @@ export const InvestmentMovementFields = ({
   }, [form, defaultAccountUuid]);
 
   useEffect(() => {
-    if (!form.isFieldTouched('amount')) {
+    if (suggestAmount && !form.isFieldTouched('amount')) {
       form.setFields([{ name: 'amount', value: recurringAmount }]);
     }
-  }, [form, recurringAmount]);
+  }, [form, recurringAmount, suggestAmount]);
 
   return (
     <>

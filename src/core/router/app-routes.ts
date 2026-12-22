@@ -4,6 +4,7 @@ export const AppRoutes = {
   TRANSACTIONS: '/transactions',
   RECURRENCES: '/recurrences',
   BUDGETS: '/budgets',
+  SIMULATOR: '/simulator',
   INVESTMENTS: '/investments',
   INVESTMENT_MOVEMENTS: '/investments/:uuid/movements',
   ACCOUNTS: '/accounts',

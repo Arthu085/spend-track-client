@@ -36,7 +36,7 @@ balances with month navigation and the spending perspective), the `transactions`
 `/transactions` (planned and completed income, expenses, and transfers), the `recurrences` module
 at `/recurrences` (recurring income, expenses, card charges, and investment contributions with
 their occurrences), the
-`budgets` module at `/budgets` (monthly overall and category limits), the `investments` module at `/investments` (investments, reserves, and goals with contributions, withdrawals, and valuations), the `accounts` module at `/accounts`, the `credit-cards` module at `/credit-cards` and `/credit-card-purchases` (cards,
+`budgets` module at `/budgets` (monthly overall and category limits), the `simulations` module at `/simulator` (the coming months with and without hypothetical items), the `investments` module at `/investments` (investments, reserves, and goals with contributions, withdrawals, and valuations), the `accounts` module at `/accounts`, the `credit-cards` module at `/credit-cards` and `/credit-card-purchases` (cards,
 invoices, installment purchases, refunds, and invoice payments), and financial settings at `/settings` (the `preferences` module with the personal transaction categories of the
 `transaction-categories` module). The production build is an installable progressive web app (see
 [Progressive web app](#progressive-web-app)).
@@ -224,7 +224,7 @@ change requests. Menu
 entries are declared in `sidebar/navigation.ts` as titled sections (`navigationSections`), with shared user
 and the user, role, and finance page metadata in `core/router/page-metadata.ts` also used by home
 shortcuts. General holds Home and the dashboard; Cash flow lists transactions, recurrences,
-and budgets; Accounts and cards lists accounts, credit cards, and card purchases; Investments and Settings hold the
+budgets, and the simulator; Accounts and cards lists accounts, credit cards, and card purchases; Investments and Settings hold the
 investments and financial settings pages. Financial entries need `READ` on their subject (see
 [Financial abilities](#financial-abilities)); Home and financial settings are shown to every signed-in user. Administration lists the ability-filtered Users and Roles entries. An entry with an `ability` is shown only when the
 user has it, and while abilities load, only entries without one are shown; a section with no visible
@@ -363,12 +363,13 @@ keeps the month in the URL (`?year=2026&month=11`) and returns a paginated list 
 Each financial module has an ability subject, and the API checks it on every route by HTTP method:
 `GET` needs `READ`, `POST` needs `CREATE` and `READ`, `PATCH` and `PUT` need `UPDATE` and `READ`, and
 `DELETE` needs `DELETE` and `READ` (report PDFs are `GET`s and need `READ`). A missing ability is a
-`403` whose message `getApiErrorMessage` shows like any other API error. Financial settings
+`403` whose message `getApiErrorMessage` shows like any other API error. `POST /simulations` writes
+nothing and needs only `READ` on `DASHBOARD`. Financial settings
 preferences need no ability.
 
 | Subject                | Pages and API routes                                                           |
 | ---------------------- | ------------------------------------------------------------------------------ |
-| `DASHBOARD`            | `/` and `GET /dashboard`                                                       |
+| `DASHBOARD`            | `/`, `GET /dashboard`, `/simulator`, and `POST /simulations`                   |
 | `TRANSACTION`          | `/transactions`, transactions, pending confirmations, and bulk confirmation    |
 | `RECURRENCE`           | `/recurrences`, recurrences, occurrences, and saving plans                     |
 | `BUDGET`               | `/budgets` and `/budgets/:year/:month`                                         |
@@ -407,6 +408,8 @@ a module the user cannot read is not sent.
 | Investment contribution and withdrawal (also from the dashboard)                 | `ACCOUNT`                         | Hidden; valuation stays                                                                          |
 | Investments "Recurring contributions" link                                       | `RECURRENCE`                      | Hidden                                                                                           |
 | Investment contribution amount prefill (also from the dashboard)                 | `RECURRENCE`                      | `GET /recurrences` is not sent and the amount starts empty                                       |
+| Simulator card purchases and card expenses                                       | `CREDIT_CARD`                     | Not offered, and `GET /credit-cards` is not sent                                                 |
+| Simulator "Record"                                                               | The opened form's abilities       | Hidden                                                                                           |
 | Budget form (create, edit, copy)                                                 | `TRANSACTION_CATEGORY`            | Hidden; deletion stays                                                                           |
 | Budgets page figures                                                             | `DASHBOARD`                       | `GET /dashboard` is not sent; a card lists the overall and category limits without spent amounts |
 | Dashboard links (attention strip, card footers, view all, manage, add account)   | The linked page's subject         | The link is hidden; the attention message stays                                                  |
@@ -415,7 +418,7 @@ a module the user cannot read is not sent.
 ### Home
 
 `/home` greets the user by name and shows a card linking to each page they can reach, declared in
-`home-shortcuts.ts`: the dashboard, transactions, recurrences, budgets, investments, accounts, credit cards, card purchases, Users,
+`home-shortcuts.ts`: the dashboard, transactions, recurrences, budgets, the simulator, investments, accounts, credit cards, card purchases, Users,
 and Roles with the same abilities as their menu entries, financial settings and My account for everyone, and Change requests only for
 a user holding `ADMIN`, with the pending count. Its shortcut grid shows a skeleton until the initial
 abilities query settles, so late permission-based entries do not move existing shortcuts.
@@ -765,6 +768,29 @@ are guidance only; the API never blocks a transaction above a limit.
 - **Delete:** removes the month's limits after a warning; transactions never change.
 - **Freshness:** budget mutations show the API message and invalidate the budget and dashboard
   queries.
+
+### Simulator
+
+The `simulations` module at `/simulator` answers "what would the coming months look like if I bought
+this?" without registering anything. It sends hypothetical items to `POST /simulations`, which returns
+the current month and the next 12, each as it is today (`baseline`) and with the items (`simulated`).
+
+- **Items:** up to 10 card purchases in installments, one-time or repeating expenses (from an account or
+  a card), income, and investments. They live only in the page state (`useSimulatedItems`): each can be
+  edited, switched off, or removed. "Restart" removes all of them at once, and so does leaving the page.
+- **Month by month:** every month shows income, account expenses, card invoices, investments, what is
+  left over in that month alone, and the accumulated balance, today beside simulated, with the items
+  that fall in it (`Laptop 1/12`). From the `md` breakpoint the months are columns that scroll sideways;
+  below it each month is a card. Without an active item only today's figures are shown. The current
+  month holds only what is still planned, so it is labeled as the rest of the month.
+- **Summary:** `simulationHighlights` picks the month with the least left over and the lowest accumulated
+  balance, and warns about months that end negative. The current month is partial, so it is not ranked
+  by what is left over. Installments billed after the last month are listed separately.
+- **Record:** opens the form that registers the item (card purchase, recurrence, transaction, or
+  investment contribution, chosen by `registrationOf`) already filled in through its `draft` prop. Once
+  it is saved, `onCreated` removes the item from the simulation so it is not counted twice.
+- **Freshness:** the query key sits under `dashboardKey`, so every mutation that refreshes the dashboard
+  also refreshes the simulation.
 
 ### Investments
 

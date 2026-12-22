@@ -20,6 +20,8 @@ import { TransactionFormFields } from './transaction-form-fields';
 interface TransactionFormModalProps {
   open: boolean;
   transaction?: Transaction;
+  draft?: Partial<TransactionForm>;
+  onCreated?: () => void;
   onClose: () => void;
 }
 
@@ -37,6 +39,7 @@ const lockedHintKeys = {
 
 const initialValuesOf = (
   transaction?: Transaction,
+  draft?: Partial<TransactionForm>,
 ): Partial<TransactionForm> =>
   transaction
     ? {
@@ -52,7 +55,12 @@ const initialValuesOf = (
         categoryUuid: transaction.category?.uuid,
         notes: transaction.notes ?? undefined,
       }
-    : { type: 'EXPENSE', state: 'PLANNED', date: dayjs(todayDateOnly()) };
+    : {
+        type: 'EXPENSE',
+        state: 'PLANNED',
+        date: dayjs(todayDateOnly()),
+        ...draft,
+      };
 
 const MODAL_WIDTH = 720;
 
@@ -61,6 +69,8 @@ const editFormSchema = transactionFormSchema.omit({ state: true });
 export const TransactionFormModal = ({
   open,
   transaction,
+  draft,
+  onCreated,
   onClose,
 }: TransactionFormModalProps) => {
   const { t } = useTranslation();
@@ -73,19 +83,26 @@ export const TransactionFormModal = ({
       : undefined;
 
   const submit = (values: TransactionForm) => {
-    const options = { onSuccess: onClose, onError: showError };
-
     if (transaction) {
       const payload = toUpdateTransactionPayload(
         editFormSchema.parse(values),
         transaction,
       );
 
-      updateMutation.mutate({ uuid: transaction.uuid, ...payload }, options);
+      updateMutation.mutate(
+        { uuid: transaction.uuid, ...payload },
+        { onSuccess: onClose, onError: showError },
+      );
     } else {
       createMutation.mutate(
         toCreateTransactionPayload(transactionFormSchema.parse(values)),
-        options,
+        {
+          onSuccess: () => {
+            onCreated?.();
+            onClose();
+          },
+          onError: showError,
+        },
       );
     }
   };
@@ -94,7 +111,7 @@ export const TransactionFormModal = ({
     <FormModal<TransactionForm>
       open={open}
       title={t(titleKeys[transaction?.state ?? 'create'])}
-      initialValues={initialValuesOf(transaction)}
+      initialValues={initialValuesOf(transaction, draft)}
       submitting={createMutation.isPending || updateMutation.isPending}
       readOnly={transaction?.state === 'CANCELED'}
       width={MODAL_WIDTH}
